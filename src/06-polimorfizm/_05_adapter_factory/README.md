@@ -242,6 +242,18 @@ services.AddSingleton<IPaymentGatewayFactory, PaymentGatewayFactory>();
 services.AddScoped<OrderService>();
 ```
 
+### Związek z DIP
+
+Ten przykład łączy DI z zasadą odwrócenia zależności (DIP): `OrderService`
+zależy od `IPaymentGatewayFactory`, a nie od `PaymentGatewayFactory` ani
+konkretnego adaptera. Fabryka wybiera adapter implementujący wspólny kontrakt
+`PaymentGateway`. Composition root rejestruje konkretne klasy, po czym DI
+przekazuje abstrakcję do serwisu. To DI wspiera DIP - samo wstrzyknięcie nie
+wystarczyłoby, gdyby serwis zależał od konkretnej fabryki.
+
+Wprowadzenie do tych pojęć i przykład z serwisem biznesowym znajdują się w
+[module 07, temacie 4](../../07-interfejsy_abstrakcje/_04_interfaces_intro/README.md).
+
 ---
 
 ## 🎯 Złożony Adapter: Multi-Provider Fallback

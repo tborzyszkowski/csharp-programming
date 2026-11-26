@@ -18,6 +18,13 @@ statycznych. Domyślna metoda instancyjna, członek `static virtual` i członek
 `static abstract` to trzy różne mechanizmy - nie należy traktować ich jako
 jednego rodzaju „metody z interfejsu”.
 
+Związek z DIP i DI: klient nadal może zależeć od interfejsu, a domyślna metoda
+instancyjna dostarcza zachowanie dla implementacji, która go nie zastąpi.
+Dodanie domyślnej metody nie wstrzykuje jednak zależności ani samo nie
+zapewnia DIP. `static abstract` służy kontraktom używanym przez kod generyczny;
+nie jest zwykłą zależnością obiektową przekazywaną do konstruktora. Zobacz
+[temat 4 o DI i DIP](../_04_interfaces_intro/README.md).
+
 ```
 ILoggerV1 (v1)            ILoggerV1 (v2 — dodano LogInfo z domyślną implementacją)
 ┌───────────────┐         ┌──────────────────────────────┐

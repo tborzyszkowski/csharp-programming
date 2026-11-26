@@ -20,6 +20,13 @@ dziedziczenia pojawiało się już w [module 05, temacie o polimorfizmie](../../
 Tutaj stosujemy te same operatory także do interfejsów, w tym do jawnych
 implementacji z [tematu 5](../_05_explicit_implementation/README.md).
 
+Rzutowanie na konkretną implementację może jednak osłabić korzyść z DIP:
+serwis, który przyjmuje `IPaymentProcessor`, a potem sprawdza, czy obiekt jest
+`StripeProcessor`, nadal zna szczegół dostawcy. Jeśli klient potrzebuje
+dodatkowej możliwości, rozważ osobny interfejs opisujący tę możliwość zamiast
+sprawdzania konkretnych klas. Więcej o tym związku i wstrzykiwaniu zależności
+zawiera [temat 4](../_04_interfaces_intro/README.md).
+
 ```
 AnimalBase animal = new Dog();
 

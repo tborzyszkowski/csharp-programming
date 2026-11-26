@@ -13,8 +13,75 @@ z [tematu 1](../_01_abstract_classes_intro/README.md). Gdy potrzebny jest
 niezależny kontrakt, zwykle lepszy będzie interfejs. Porównanie tych podejść
 znajdziesz również w [module 06, temacie o polimorfizmie interfejsowym](../../06-polimorfizm/_07_interface_polymorphism/README.md).
 
+### DI a DIP: technika i zasada projektowa
+
+**DIP** (*Dependency Inversion Principle*) to litera **D** w SOLID. Zasada mówi,
+że:
+
+1. moduły wysokiego poziomu, zawierające politykę biznesową, nie powinny zależeć
+   bezpośrednio od modułów niskiego poziomu, które realizują szczegóły techniczne;
+   oba powinny zależeć od abstrakcji;
+2. abstrakcje nie powinny zależeć od szczegółów - to szczegóły powinny
+   implementować abstrakcje.
+
+**DI** (*Dependency Injection*, wstrzykiwanie zależności) to technika
+dostarczania obiektowi jego zależności z zewnątrz, na przykład przez konstruktor.
+DI często pomaga zastosować DIP, ale te pojęcia nie są synonimami. Można
+wstrzyknąć konkretną klasę i nadal łamać DIP; można też stosować DIP bez
+kontenera DI.
+
+Przykład bezpośredniego sprzężenia: serwis biznesowy sam tworzy integrację,
+więc zależy od konkretnego dostawcy:
+
+```csharp
+public class TightlyCoupledOrderService
+{
+    private readonly StripeProcessor _payment = new();
+
+    public bool Checkout(decimal total) => _payment.Pay(total);
+}
 ```
-ŚCISŁE SPRZĘŻENIE                      LUŹNE SPRZĘŻENIE (DI)
+
+Po odwróceniu zależności serwis zna wyłącznie kontrakt:
+
+```csharp
+public interface IPaymentProcessor
+{
+    bool Pay(decimal amount);
+}
+
+public class OrderService
+{
+    private readonly IPaymentProcessor _payment;
+
+    public OrderService(IPaymentProcessor payment) => _payment = payment;
+
+    public bool Checkout(decimal total) => _payment.Pay(total);
+}
+
+public class StripeProcessor : IPaymentProcessor
+{
+    public bool Pay(decimal amount) { /* wywołanie API Stripe */ return true; }
+}
+```
+
+Kod składający aplikację (*composition root*) nadal zna konkretne klasy i
+przekazuje wybraną implementację:
+
+```csharp
+var service = new OrderService(new StripeProcessor());
+```
+
+Zależność kompilacyjna serwisu biegnie do `IPaymentProcessor`; w czasie działania
+serwis wywołuje obiekt `StripeProcessor` przez ten kontrakt. Ten punkt składania
+jest naturalnym miejscem wyboru szczegółów infrastruktury i nie przeczy DIP.
+
+To nadal jest DI, ale **nie** byłby to DIP, gdyby konstruktor przyjmował
+`StripeProcessor` zamiast `IPaymentProcessor`. Interfejs ma opisywać potrzebę
+kodu biznesowego, a nie kopiować API konkretnej biblioteki dostawcy.
+
+```
+ŚCISŁE SPRZĘŻENIE                      LUŹNE SPRZĘŻENIE (DIP + DI)
 
 ┌──────────────┐                       ┌──────────────┐
 │ DataService  │                       │ DataService  │
@@ -86,6 +153,8 @@ var app2 = new LooselyConfiguredApp(new FileLogger("app.log"));
 ```
 
 Ta sama klasa `LooselyConfiguredApp` działa z dwoma różnymi loggerami.
+Nie jest do tego potrzebny kontener DI - bezpośrednie przekazanie obiektu przez
+konstruktor już jest wstrzyknięciem zależności.
 
 ---
 
@@ -143,9 +212,16 @@ public class InMemoryRepository : IRepository
     public string Load() => _data;
 }
 
-var service = new DataService(new InMemoryRepository());
+var repository = new InMemoryRepository();
+var service = new DataService(repository);
 service.Import("  test  ");
+Console.WriteLine(repository.Load()); // "test"
 ```
+
+Test nie uruchamia bazy ani nie zapisuje pliku. Sprawdza zachowanie `DataService`
+przez kontrakt `IRepository`, a implementacja `InMemoryRepository` przechowuje
+dane w pamięci. To praktyczna korzyść zarówno z DI (łatwo podmienić zależność),
+jak i z DIP (serwis nie zna szczegółów składowania).
 
 ### Przykład 2: Procesory płatności w sklepie
 
@@ -201,6 +277,8 @@ przez konstruktor jest już wstrzyknięciem zależności; kontener jedynie
 automatyzuje tworzenie i łączenie obiektów. Wzorzec Adapter + Factory z
 [modułu 06](../../06-polimorfizm/_05_adapter_factory/README.md) pokazuje
 powiązany problem: wybór właściwej implementacji dla wspólnego kontraktu.
+W szczególności jego adaptery implementują wspólną abstrakcję, a serwis może
+otrzymać odpowiedni gateway przez konstruktor.
 
 ---
 
@@ -256,8 +334,9 @@ sequenceDiagram
 
 ## 🔑 Kluczowe Punkty
 
-- Zależność od interfejsu zamiast konkretnej klasy zmniejsza sprzężenie
-- Wstrzykiwanie przez konstruktor pozwala podmienić implementację bez zmiany klienta
+- DIP kieruje zależności kodu biznesowego ku abstrakcjom, a nie ku szczegółom infrastruktury
+- DI przez konstruktor jest prostym sposobem dostarczenia implementacji kontraktu
+- Sama technika DI nie gwarantuje DIP - zależy od typu, którego używa klient
 - Atrapy (*fake*) upraszczają testy jednostkowe
 - Kod składający (composition root) to miejsce, gdzie wybierasz konkretne klasy
 
@@ -289,3 +368,4 @@ Po tym temacie student potrafi:
 - [ ] Wstrzyknąć zależność przez konstruktor
 - [ ] Podmienić implementację interfejsu bez zmiany klienta
 - [ ] Przygotować atrapę interfejsu na potrzeby testu
+- [ ] Wyjaśnić, jak DI może wspierać DIP i dlaczego nie są tym samym pojęciem

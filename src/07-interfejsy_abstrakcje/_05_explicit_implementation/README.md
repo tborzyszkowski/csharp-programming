@@ -12,6 +12,12 @@ przy wywołaniu przez interfejs, a klient może celowo otrzymać tylko ten
 interfejs, którego potrzebuje. W tym względzie przykład łączy się z
 [polimorfizmem interfejsowym z modułu 06](../../06-polimorfizm/_07_interface_polymorphism/README.md).
 
+Jawna implementacja sama w sobie nie jest DI ani nie gwarantuje DIP. Jeśli
+klient potrzebuje tylko jednego kontraktu, może dostać zależność jako ten
+interfejs przez konstruktor; wtedy klient nie musi znać klasy implementującej.
+Podstawowe rozróżnienie między DIP i DI oraz przykład wstrzykiwania znajdziesz
+w [temacie 4](../_04_interfaces_intro/README.md).
+
 ```
 AnimatedShape : IShapable, IAnimatable
 
