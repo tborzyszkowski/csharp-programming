@@ -9,6 +9,13 @@
 
 Słowo kluczowe pozwala autorowi klasy powiedzieć: „ta część zachowania jest ostateczna, nie zmieniaj jej”.
 
+`sealed` uzupełnia mechanizmy dziedziczenia poznane wcześniej: po `virtual`
+może pojawić się `override`, a `sealed override` zamyka możliwość kolejnego
+przesłonięcia na dalszych poziomach. To nie jest to samo co `new`, które ukrywa
+członka, ale nie zamyka istniejącego łańcucha wirtualnego. Zobacz
+[klasy `sealed` w module 05](../../05-dziedziczenie/_07_sealed_classes/README.md)
+i [różnicę między `override` i `new` w module 06](../../06-polimorfizm/_03_virtual_vs_new/README.md).
+
 ```
 DocumentBase (abstract)
 │   virtual Save()
@@ -57,10 +64,18 @@ public class PdfDocument : DocumentBase
 
 Bez `sealed` na `override` każda klasa pochodna mogłaby nadpisać `Validate` ponownie.
 
-### 3. Kiedy kompilator wymusza `sealed`
+### 3. Typowe zastosowania `sealed`
 
-- Klasy z `private` konstruktorem (np. singleton) często są `sealed`, bo nie da się ich bezpiecznie dziedziczyć.
+- Klasy, których API nie jest przeznaczone do rozszerzania (np. niektóre implementacje singletonu); `sealed` jawnie komunikuje tę decyzję.
 - Klasy, które zwracają wrażliwe dane lub stosują walidację wymagającą pełnej kontroli.
+
+Nie należy jednak traktować `sealed` jako automatycznego zabezpieczenia
+bezpieczeństwa. Chroni przed rozszerzaniem przez dziedziczenie, ale nie zastępuje
+walidacji danych, kontroli dostępu ani poprawnego zarządzania sekretami. Stosuj
+je wtedy, gdy zamknięcie rozszerzalności jest świadomą decyzją projektową.
+Sam prywatny konstruktor już uniemożliwia zwykłej klasie pochodnej wywołanie
+konstruktora bazy; `sealed` w takiej klasie może dodatkowo jasno wyrażać zamiar
+autora, ale nie jest ogólnym wymogiem dla singletonu.
 
 ---
 

@@ -2,23 +2,25 @@
 
 ## 📚 Wprowadzenie
 
-Moduł kompleksowo omawia **abstrakcję i interfejsy** - fundamentalne koncepty OOP pozwalające na projektowanie elastycznych, testowalnych systemów.
+Moduł omawia **abstrakcję i interfejsy** - narzędzia do definiowania wspólnych kontraktów, oddzielania implementacji od kodu klienta i kontrolowania rozszerzalności hierarchii klas.
 
-Od klas abstrakcyjnych, przez interfejsy, aż po nowoczesne C# 8.0+ features.
+Zaczynamy od klas i metod abstrakcyjnych, następnie przechodzimy do interfejsów, ich implementacji, rzutowania oraz nowoczesnych funkcji języka C# 8.0+ i C# 11.
 
 ---
 
 ## 📋 Tematy (7 wykładów)
 
-| # | Temat | Opis | Testy (xUnit) |
-|---|-------|------|---------------|
-| 1 | [Klasy Abstrakcyjne: Wstęp](#temat-1-klasy-abstrakcyjne-wstęp) | abstract, konwencja Base, Shape library | 8 |
-| 2 | [Metody Abstrakcyjne](#temat-2-metody-abstrakcyjne) | abstract vs virtual, ograniczenia | 7 |
-| 3 | [Sealed Keyword](#temat-3-sealed-keyword) | sealed na klasach, metodach, właściwościach | 6 |
-| 4 | [Interfejsy: Wstęp](#temat-4-interfejsy-wstęp) | budowa, DI, loose coupling, C# vs Java | 7 |
-| 5 | [Jawna Implementacja](#temat-5-jawna-implementacja-interfejsu) | implicit/explicit, gdy używać | 6 |
-| 6 | [Konwersje Operatory](#temat-6-konwersje-i-operatory-castingu) | (), is, as, pattern matching | 8 |
-| 7 | [Zaawansowane Interfejsy](#temat-7-zaawansowane-interfejsy) | default members (C# 8.0), static abstract (C# 11) | 7 |
+| # | Temat | Zakres | Status | Kod | Testy xUnit | Zadania |
+|---|-------|--------|:------:|:---:|:----------:|:-------:|
+| 1 | [Klasy abstrakcyjne: wstęp](_01_abstract_classes_intro/README.md) | `abstract`, klasa bazowa, wspólny stan i zachowanie | ✅ | ✅ | 8 | ✅ |
+| 2 | [Metody abstrakcyjne](_02_abstract_methods/README.md) | Kontrakt `abstract` a domyślne zachowanie `virtual` | ✅ | ✅ | 7 | — |
+| 3 | [`sealed`](_03_sealed_keyword/README.md) | Ograniczanie dziedziczenia klas i przesłaniania członków | ✅ | ✅ | 6 | — |
+| 4 | [Interfejsy: wstęp](_04_interfaces_intro/README.md) | Kontrakty, luźne sprzężenie i wstrzykiwanie zależności | ✅ | ✅ | 7 | ✅ |
+| 5 | [Jawna implementacja](_05_explicit_implementation/README.md) | Implementacja implicit/explicit i konflikty nazw | ✅ | ✅ | 6 | — |
+| 6 | [Rzutowanie i sprawdzanie typów](_06_casting_operators/README.md) | `(T)`, `as`, `is` i pattern matching | ✅ | ✅ | 8 | — |
+| 7 | [Zaawansowane interfejsy](_07_advanced_interfaces/README.md) | Default interface members (C# 8), `static abstract` (C# 11) | ✅ | ✅ | 7 | — |
+
+Samodzielne zadania znajdują się w [temacie 1](_01_abstract_classes_intro/tasks/README.md) i [temacie 4](_04_interfaces_intro/tasks/README.md). Pozostałe tematy zawierają przykłady i testy xUnit do analizy oraz modyfikowania.
 
 ---
 
@@ -77,6 +79,32 @@ classDiagram
     ILogger <|.. FileLogger
     LooselyConfiguredApp --> ILogger : zależy od abstrakcji
 ```
+
+### Nawigacja po module
+
+| Przejdź do | Link |
+|---|---|
+| Temat 1 | [_01_abstract_classes_intro](_01_abstract_classes_intro/README.md) |
+| Temat 2 | [_02_abstract_methods](_02_abstract_methods/README.md) |
+| Temat 3 | [_03_sealed_keyword](_03_sealed_keyword/README.md) |
+| Temat 4 | [_04_interfaces_intro](_04_interfaces_intro/README.md) |
+| Temat 5 | [_05_explicit_implementation](_05_explicit_implementation/README.md) |
+| Temat 6 | [_06_casting_operators](_06_casting_operators/README.md) |
+| Temat 7 | [_07_advanced_interfaces](_07_advanced_interfaces/README.md) |
+| Poprzedni moduł | [06-polimorfizm](../06-polimorfizm/README.md) |
+| Następny moduł | [08-kolekcje_generyczne](../08-kolecje_generyczne/README.md) |
+
+### Powiązania z poprzednimi modułami
+
+| Zagadnienie w tym module | Wcześniejsze omówienie |
+|---|---|
+| Klasy abstrakcyjne i dziedziczenie | [Moduł 05: klasy abstrakcyjne](../05-dziedziczenie/_06_abstract_classes/README.md) |
+| `virtual`, `override` i polimorfizm | [Moduł 06: metody wirtualne](../06-polimorfizm/_01_virtual_methods_intro/README.md) |
+| Kontrakty interfejsów jako polimorfizm | [Moduł 06: polimorfizm oparty na interfejsach](../06-polimorfizm/_07_interface_polymorphism/README.md) |
+| DI, Adapter i wybór implementacji | [Moduł 06: Adapter + Factory](../06-polimorfizm/_05_adapter_factory/README.md) |
+| Domyślne składowe interfejsów | [Moduł 06: Default Interface Members](../06-polimorfizm/_06_default_interface_members/README.md) |
+
+Tematy poniżej nawiązują do tych materiałów tam, gdzie wcześniejsza wiedza pomaga zrozumieć różnice i unikać powtarzania tych samych podstaw.
 
 ---
 
@@ -150,11 +178,12 @@ classDiagram
 **Kategoria**: Dependency Injection, Loose Coupling
 
 **Kluczowe Koncepty**:
-- Interfejs = kontrakt, WSZYSTKIE elementy public
-- C# interfejsy vs Java interfejsy
+- Interfejs = kontrakt; publiczne członki bez implementacji są wymagane od klasy
+- Domyślny dostęp członków interfejsu oraz wyjątki dostępne od C# 8.0
 - Dependency Injection (DI)
 - Loose coupling vs tight coupling
 - Polimorfizm z interfejsami
+- Różnica między interfejsem a klasą abstrakcyjną
 
 **Gdzie**: [`_04_interfaces_intro/`](_04_interfaces_intro/)
 
@@ -192,6 +221,8 @@ sequenceDiagram
 ```
 
 **Testy**: 7 xUnit facts
+
+> **Powiązanie:** polimorfizm przez interfejs jest rozwinięty w [module 06, temacie 7](../06-polimorfizm/_07_interface_polymorphism/README.md). Domyślne implementacje interfejsów są wprowadzone w [module 06, temacie 6](../06-polimorfizm/_06_default_interface_members/README.md), a tutaj wracamy do nich przy omawianiu dostępności członków.
 
 ---
 

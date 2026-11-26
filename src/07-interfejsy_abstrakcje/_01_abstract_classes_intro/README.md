@@ -4,6 +4,19 @@
 
 **Klasa abstrakcyjna** to klasa, która nie może być bezpośrednio instantiowana. Służy jako szablon (template) dla klas pochodnych.
 
+Wybieraj ją wtedy, gdy typy pochodne są odmianami wspólnego typu i mają
+dzielić stan lub implementację. Klasa abstrakcyjna może mieć pola, konstruktor
+i metody konkretne, a także wymagać implementacji wybranych członków. Interfejs
+opisuje przede wszystkim możliwości/kontrakt i pozwala klasie spełnić kilka
+niezależnych kontraktów naraz. Szersze porównanie polimorfizmu przez klasę i
+interfejs znajduje się w [module 06, temacie 7](../../06-polimorfizm/_07_interface_polymorphism/README.md).
+
+Podstawy relacji klasy bazowej i pochodnej były już omawiane w
+[module 05, temacie 1](../../05-dziedziczenie/_01_inheritance_basics/README.md),
+a temat [klas abstrakcyjnych w module 05](../../05-dziedziczenie/_06_abstract_classes/README.md)
+pokazuje ten sam mechanizm w kontekście dziedziczenia. Tutaj skupiamy się na
+tym, jak abstrakcyjna baza łączy wspólny kod z obowiązkami klas pochodnych.
+
 ```
 ┌─────────────────────────────────┐
 │    AnimalBase (abstract)        │  ← Nie można: new AnimalBase()
@@ -173,6 +186,13 @@ foreach (var animal in animals)
     Console.WriteLine(animal.Describe());
 }
 ```
+
+Zmienna `animal` ma typ statyczny `AnimalBase`, więc kompilator udostępnia
+członków zadeklarowanych w tej klasie. Przy wywołaniu metody wirtualnej lub
+przesłoniętej, takiej jak `Speak`, runtime wybiera implementację według
+rzeczywistego typu obiektu (`Dog` albo `Cat`). Metoda konkretna `Sleep`, jeśli
+nie jest wirtualna, działa według swojej implementacji bazowej. Różnicę między
+metodami wirtualnymi i niewirtualnymi opisuje [temat o metodach wirtualnych w module 06](../../06-polimorfizm/_01_virtual_methods_intro/README.md).
 
 **Output**:
 ```

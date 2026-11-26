@@ -48,6 +48,19 @@ Próba dodania ciała kończy się błędem kompilacji:
 | Czy klasa może być utworzona z tą metodą? | ❌ Klasa musi być `abstract` | ✅ Tak |
 | Czy można wywołać `base.Metoda()`? | ❌ Nie | ✅ Tak |
 
+`abstract` i `virtual` opisują różne zobowiązania: klasa pochodna musi
+dostarczyć brakującą implementację abstrakcyjną, natomiast implementacja
+wirtualna jest gotowa do użycia i można ją opcjonalnie zmienić. `override`
+kontynuuje istniejący slot wirtualny; `new` tylko ukrywa członka o tej samej
+nazwie i nie daje tego samego polimorfizmu. Dokładniej pokazuje to
+[temat o `virtual` i `override` w module 06](../../06-polimorfizm/_01_virtual_methods_intro/README.md)
+oraz [porównanie `override` i `new`](../../06-polimorfizm/_03_virtual_vs_new/README.md).
+
+Abstrakcyjna metoda może być zadeklarowana wyłącznie w klasie abstrakcyjnej.
+Klasa pochodna, która nie implementuje wszystkich odziedziczonych abstrakcyjnych
+członków, również musi pozostać abstrakcyjna. Obowiązek implementacji może więc
+przechodzić przez kilka poziomów dziedziczenia.
+
 ### 3. Abstrakcyjne właściwości
 
 Właściwość również może być abstrakcyjna. Podklasa musi dostarczyć `get` (i `set`, jeśli jest zadeklarowany):
@@ -173,16 +186,19 @@ public class CreditCardPayment : PaymentBase
 ### Przykład 4: Łańcuch abstrakcji (klasa abstrakcyjna dziedzicząca po abstrakcyjnej)
 
 ```csharp
-public abstract class DocumentWithState
+public abstract class DocumentWithState : DocumentBase
 {
-    public abstract void Save();
     public abstract void Load();
 
     public virtual void PrintInfo() => Console.WriteLine("Dokument");
 }
 ```
 
-Klasa pochodna musi implementować wszystkie abstrakcyjne metody z całego łańcucha.
+`DocumentWithState` dziedziczy obowiązek implementacji `Open`, `Save`, `Close`
+i pozostałych abstrakcyjnych członków `DocumentBase`, a dodatkowo wprowadza
+własny kontrakt `Load`. Dopiero konkretna klasa, która zamyka ten łańcuch,
+musi zaimplementować wszystkie brakujące członki. Jeśli nie jest jeszcze
+gotowa, sama pozostaje `abstract`.
 
 ---
 

@@ -12,6 +12,14 @@ C# udostępnia trzy główne mechanizmy:
 | `obj as Typ` | Zwraca `null` | Referencja lub `null` |
 | `obj is Typ t` | Zwraca `false` | `bool`, a przy `true` zmienna `t` |
 
+W tym temacie chodzi głównie o konwersje referencji między klasą bazową,
+pochodną i interfejsem, a nie o konwersje liczb, takie jak `int` na `double`.
+Rzutowanie nie zmienia obiektu w pamięci - pozwala tylko uzyskać dostęp do
+członków widocznych przez inny typ. Podstawowe sprawdzanie typów w hierarchii
+dziedziczenia pojawiało się już w [module 05, temacie o polimorfizmie](../../05-dziedziczenie/_05_virtual_polymorphism/README.md).
+Tutaj stosujemy te same operatory także do interfejsów, w tym do jawnych
+implementacji z [tematu 5](../_05_explicit_implementation/README.md).
+
 ```
 AnimalBase animal = new Dog();
 
@@ -61,6 +69,13 @@ Negacja z C# 9 (`is not`) czyta się naturalnie:
 if (animal is not Dog)
     Console.WriteLine("To nie jest pies");
 ```
+
+`is` jest bezpieczne również dla `null`: sprawdzenie typu zwraca `false`, nie
+rzuca wyjątku. Wzorzec `is Dog dog` łączy sprawdzenie typu i przypisanie
+referencji, więc zwykle jest czytelniejszy od `as` plus osobnego sprawdzania
+`null`. Używaj `as`, gdy wartość `null` jest naturalnym wynikiem i możesz ją
+obsłużyć; używaj jawnego `(Dog)` tylko wtedy, gdy niezgodność typu rzeczywiście
+powinna być błędem.
 
 ### 4. Wzorce `switch`
 
@@ -164,6 +179,12 @@ public class PaymentProcessor
 ```
 
 Ten sam wzorzec działa dla interfejsów: `IPayment` nie zna `ApplyDiscount`, więc rzutowanie na konkretny typ jest konieczne.
+
+Jeśli klient często musi rzutować na konkretne klasy, by wykonać podstawową
+operację, kontrakt może być zbyt ubogi. Rozważ dodanie osobnego interfejsu
+możliwości, np. `IDiscountable`, zamiast rozszerzać łańcuch sprawdzeń typów.
+Więcej o projektowaniu kodu klienta zależnego od kontraktu pokazuje
+[polimorfizm przez interfejsy w module 06](../../06-polimorfizm/_07_interface_polymorphism/README.md).
 
 ---
 

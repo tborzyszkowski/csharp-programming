@@ -6,6 +6,12 @@ Klasa może implementować kilka interfejsów naraz. Problem pojawia się, gdy d
 
 **Jawna implementacja** (explicit implementation) rozwiązuje ten konflikt: członek interfejsu zapisuje się z jego nazwą (`void IAnimatable.Draw()`), bez modyfikatora dostępu. Jest wtedy widoczny **tylko** przez referencję typu interfejsu.
 
+To nie jest przeciążenie ani ukrycie członka klasy bazowej. To sposób wskazania,
+która implementacja ma obsługiwać konkretny kontrakt. Powiązanie jest ustalane
+przy wywołaniu przez interfejs, a klient może celowo otrzymać tylko ten
+interfejs, którego potrzebuje. W tym względzie przykład łączy się z
+[polimorfizmem interfejsowym z modułu 06](../../06-polimorfizm/_07_interface_polymorphism/README.md).
+
 ```
 AnimatedShape : IShapable, IAnimatable
 
@@ -43,9 +49,20 @@ animatable.Draw();                 // ✅ wywołuje jawną implementację
 
 Nie ma składni `shape.IAnimatable.Draw()` — kompilator nie tworzy takiego składnika.
 
+Rzutowanie nie tworzy nowego obiektu ani nie zmienia jego typu rzeczywistego.
+Zmienia tylko typ referencji, przez którą uzyskujesz dostęp do jawnej
+implementacji. Operatory rzutowania i bezpieczne sprawdzanie typu są opisane
+dalej w [temacie 6 tego modułu](../_06_casting_operators/README.md).
+
 ### 3. Wyjątek od reguły: współdzielona nazwa
 
 Gdy zwykła metoda `public` ma tę samą sygnaturę, co metoda interfejsu, może ona zaimplementować obie wersje (implicit). Wtedy oba interfejsy wywołują tę samą metodę. Jawną implementację warto stosować, gdy zachowanie ma być **różne**.
+
+Jeśli zachowanie jest takie samo, preferuj jedną publiczną metodę: kod klienta
+może wtedy używać jej także bez konwersji do interfejsu. Jawna implementacja
+jest przydatna również wtedy, gdy chcesz ograniczyć publiczne API klasy albo
+interfejs zawiera członka, który nie pasuje do naturalnego API obiektu. Nie
+ukrywaj w ten sposób operacji, które klient powinien widzieć wprost.
 
 ---
 

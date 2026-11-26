@@ -12,6 +12,12 @@ Nowsze wersje C# rozszerzyły interfejsy o możliwości, których wcześniej nie
 
 Dzięki temu można **dodać nową metodę do istniejącego interfejsu** bez psucia implementacji, które już istnieją. To ważne w bibliotekach publicznych, gdzie zmiana kontraktu wymaga ostrożności.
 
+Temat rozszerza [Default Interface Members z modułu 06](../../06-polimorfizm/_06_default_interface_members/README.md):
+tutaj skupiamy się na zastosowaniach, granicach kompatybilności i członkach
+statycznych. Domyślna metoda instancyjna, członek `static virtual` i członek
+`static abstract` to trzy różne mechanizmy - nie należy traktować ich jako
+jednego rodzaju „metody z interfejsu”.
+
 ```
 ILoggerV1 (v1)            ILoggerV1 (v2 — dodano LogInfo z domyślną implementacją)
 ┌───────────────┐         ┌──────────────────────────────┐
@@ -39,7 +45,7 @@ public interface ILoggerV1
 public class ConsoleLoggerV1 : ILoggerV1
 {
     public void Log(string message) => Console.WriteLine(message);
-    // LogInfo i LogWarning są dziedziczone z interfejsu
+    // LogInfo i LogWarning są dostępne przez referencję ILoggerV1
 }
 ```
 
@@ -53,6 +59,12 @@ var logger = new ConsoleLoggerV1();
 ((ILoggerV1)logger).LogInfo("x");      // ✅ [INFO] x
 ```
 
+Jeśli klasa sama ma publiczną metodę o tej samej sygnaturze, może ona
+implementować członka interfejsu, a wywołanie przez interfejs użyje metody
+klasy. W przeciwnym razie użyta zostanie implementacja domyślna. Zobacz
+[temat 4 o kontraktach i DI](../_04_interfaces_intro/README.md), który pokazuje
+podstawowe użycie interfejsu jako typu zależności.
+
 ### 3. Dziedziczenie między interfejsami
 
 ```csharp
@@ -63,10 +75,20 @@ public interface IRepositoryV1
 
 public interface IRepositoryV2 : IRepositoryV1
 {
-    int GetCount() => 0;               // domyślna implementacja
-    bool Exists(string item) => false;
+    void AddRange(IEnumerable<string> items)
+    {
+        foreach (var item in items)
+            Add(item);
+    }
 }
 ```
+
+`AddRange` pokazuje użyteczny domyślny członek: opiera się na wymaganej
+operacji `Add`, więc istniejące implementacje `IRepositoryV1` mogą skorzystać
+z nowej funkcji bez własnego kodu. Domyślne `GetCount() => 0` albo
+`Exists(...) => false` mogłoby natomiast zwracać nieprawdziwe dane dla
+niepustego repozytorium. Kompatybilność kompilacji nie oznacza, że dowolny
+fallback ma poprawną semantykę.
 
 ### 4. `static abstract` — kontrakt dla metod statycznych (C# 11)
 
@@ -99,6 +121,13 @@ double celsius = Converter.ConvertValue<FahrenheitToCelsius>(212);   // 100
 
 Bez `static abstract` trzeba by przekazywać obiekt konwertera albo używać refleksji.
 
+`static abstract` wymusza implementację statyczną w każdym typie spełniającym
+ograniczenie. `static virtual` ma domyślne zachowanie, które typ może zastąpić.
+Takich członków nie wywołuje się przez instancję obiektu: dostęp do nich odbywa
+się przez parametr typu generycznego ograniczony odpowiednim interfejsem.
+Mechanizm jest użyteczny m.in. dla algorytmów generycznych, które muszą wykonać
+operację specyficzną dla typu bez tworzenia jego instancji.
+
 ### 5. Członki `private` i `protected` w interfejsie (C# 8+)
 
 ```csharp
@@ -120,6 +149,12 @@ public interface IDataProcessor
 ```
 
 Członki pomocnicze są ukryte przed klientami interfejsu, a domyślna metoda `Process` z nich korzysta.
+
+`private` jest pomocnikiem dostępnym tylko wewnątrz tego interfejsu.
+`protected` może być użyty przez interfejs pochodny, ale nie jest publiczną
+metodą klasy implementującej. Jeżeli klasa potrzebuje tej operacji w swoim
+własnym kodzie, musi udostępnić ją we własnym API albo wywołać publiczny
+członek interfejsu.
 
 ---
 
@@ -237,7 +272,7 @@ flowchart TD
 
 1. **Domyślne implementacje wymagają C# 8.0+** (projekt używa nowszej wersji).
 2. **`static abstract` i `static virtual` wymagają C# 11+**.
-3. **Członka domyślnego nie wywołuje się przez zmienną typu klasy** — trzeba rzutować na interfejs (CS1061).
+3. **Członek domyślny nie staje się członkiem klasy** — jeśli klasa nie ma własnej publicznej metody o tej sygnaturze, wywołaj go przez zmienną interfejsu (albo rzutuj obiekt na interfejs; CS1061 przy próbie wywołania przez typ klasy).
 4. **Projekt z własnym `Main` i Test SDK** wymaga `<GenerateProgramFile>false</GenerateProgramFile>`, inaczej powstaną dwa punkty wejścia (CS0017). Ustawienie jest w pliku `.csproj` tego tematu.
 
 ---

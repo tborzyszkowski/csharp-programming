@@ -6,6 +6,13 @@ Interfejs definiuje **kontrakt**, a klasa go implementuje. Gdy klasa wysokiego p
 
 Taka zależność nazywa się **luźnym sprzężeniem** (loose coupling). Przeciwieństwem jest **ścisłe sprzężenie** (tight coupling), gdy klasa sama tworzy konkretne obiekty przez `new`.
 
+Interfejs nie jest klasą bazową: nie dostarcza pól ani stanu instancji, a jedna
+klasa może implementować wiele interfejsów, nawet jeśli dziedziczy już po innej
+klasie. Gdy potrzebny jest wspólny stan lub kod bazowy, rozważ klasę abstrakcyjną
+z [tematu 1](../_01_abstract_classes_intro/README.md). Gdy potrzebny jest
+niezależny kontrakt, zwykle lepszy będzie interfejs. Porównanie tych podejść
+znajdziesz również w [module 06, temacie o polimorfizmie interfejsowym](../../06-polimorfizm/_07_interface_polymorphism/README.md).
+
 ```
 ŚCISŁE SPRZĘŻENIE                      LUŹNE SPRZĘŻENIE (DI)
 
@@ -63,6 +70,13 @@ public interface ILogger
 ```
 
 Każda implementacja (`ConsoleLogger`, `FileLogger`) wypełnia ten kontrakt inaczej, ale klient widzi tylko `ILogger`.
+
+Publiczne członki bez implementacji są wymagane od klasy implementującej.
+Od C# 8 interfejs może też zawierać domyślne implementacje oraz pomocnicze
+członki z ograniczoną dostępnością, więc stwierdzenie „wszystkie członki
+interfejsu są publiczne” nie jest już prawdziwe. Szczegóły znajdują się w
+[temacie 7 tego modułu](../_07_advanced_interfaces/README.md) oraz w
+[module 06, temacie o Default Interface Members](../../06-polimorfizm/_06_default_interface_members/README.md).
 
 ### 4. Wstrzykiwanie w praktyce
 
@@ -181,6 +195,12 @@ services.AddTransient<DataService>();
 ```
 
 Ten przykład ilustruje ideę; w tym projekcie składanie zależności robi się ręcznie w testach i `Program.cs`.
+
+DI nie oznacza koniecznie użycia frameworka ani kontenera. Przekazanie obiektu
+przez konstruktor jest już wstrzyknięciem zależności; kontener jedynie
+automatyzuje tworzenie i łączenie obiektów. Wzorzec Adapter + Factory z
+[modułu 06](../../06-polimorfizm/_05_adapter_factory/README.md) pokazuje
+powiązany problem: wybór właściwej implementacji dla wspólnego kontraktu.
 
 ---
 
