@@ -11,16 +11,29 @@ Nauczenie się:
 
 ## 🎯 Dlaczego Generyki?
 
-Przed generaliami, aby zaakceptować wiele typów, trzeba było używać `object`:
+Generyk parametryzuje deklarację typem, który zostanie wybrany przez kod
+używający tej deklaracji. Dzięki temu jedna implementacja może obsługiwać
+różne typy, zachowując informację o typie elementu. To ten sam mechanizm,
+który wykorzystują interfejsy generyczne, takie jak `IEnumerable<T>`, opisane
+dalej w [temacie 3](../_03_ienumerable_ienumerator/README.md).
+
+Przed generykami często używano `object`, aby przechować wartości różnych typów:
 
 ```csharp
 // ❌ Bez generyk – niebezpieczne
 public class Stack
 {
-    private object[] items;
+    private readonly List<object> items = new();
     
-    public void Push(object item) => /* ... */;
-    public object Pop() => /* ... */;
+    public void Push(object item) => items.Add(item);
+
+    public object Pop()
+    {
+        var index = items.Count - 1;
+        var item = items[index];
+        items.RemoveAt(index);
+        return item;
+    }
 }
 
 // Użycie
@@ -29,10 +42,17 @@ stack.Push(42);
 int value = (int)stack.Pop();  // Niebezpieczne rzutowanie!
 ```
 
-### Problemy:
-- 🔴 **Boxing/unboxing** – obniża wydajność dla typów wartościowych
-- 🔴 **Brak bezpieczeństwa typów** – błędy w runtime, nie w compile-time
-- 🔴 **Kod mniej czytelny** – wymaga rzutowań
+Ten szkic zakłada, że stos nie jest pusty i że element na szczycie ma typ
+`int`. Dla pustego stosu lub innego typu potrzebna byłaby dodatkowa obsługa
+błędu w runtime.
+
+### Ograniczenia podejścia z `object`
+- 🔴 **Rzutowanie i błędy runtime** – niezgodny typ może spowodować `InvalidCastException`
+- 🔴 **Utrata informacji o typie** – API nie pokazuje, jakiego typu wartość zwraca
+- 🔴 **Boxing/unboxing** – występuje przy konwersji typów wartościowych do/z `object`
+
+Boxing nie zachodzi przy każdym użyciu generyka; implementacja generyczna zwykle
+unika go dla typów wartościowych.
 
 Z generaliami:
 
@@ -64,20 +84,33 @@ int value = intStack.Pop();  // Bezpieczne, bez rzutowania!
 ### Składnia Podstawowa
 
 ```csharp
-public T GetFirst<T>(T[] array)
+public T GetFirst<T>(IReadOnlyList<T> items)
 {
-    return array.Length > 0 ? array[0] : default(T);
+    if (items.Count == 0)
+        throw new InvalidOperationException("Kolekcja jest pusta");
+
+    return items[0];
 }
 
 // Użycie
-int[] numbers = { 1, 2, 3 };
-int first = GetFirst(numbers);  // T = int
+int[] numbers = [1, 2, 3];
+int first = GetFirst(numbers);  // Kompilator wywnioskuje T = int
 
-string[] names = { "Alice", "Bob" };
+string[] names = ["Alice", "Bob"];
 string firstName = GetFirst(names);  // T = string
 ```
 
-### Metody z Wieloma Parametrami Typów
+`T` jest parametrem typu, a nie konkretnym typem. Przy wywołaniu kompilator
+zwykle wywnioskuje go z argumentu; można też podać go jawnie, np.
+`GetFirst<string>(names)`. Użycie `IReadOnlyList<T>` zamiast `T[]` pozwala
+metodzie przyjąć tablice i listy, które udostępniają odczyt indeksowany.
+
+Jeśli metoda może nie znaleźć elementu, kontrakt powinien to jasno wyrażać:
+np. przez `TryGet...` z parametrem `out`, albo przez wynik nullable z
+odpowiednim ograniczeniem. Samo `default(T)` nie zawsze oznacza „brak” -
+dla `int` jest to `0`, a dla referencji `null`.
+
+### Klasy generyczne z wieloma parametrami typów
 
 ```csharp
 public class Pair<TKey, TValue>
@@ -96,25 +129,25 @@ public class Pair<TKey, TValue>
 var pair = new Pair<string, int>("Alice", 30);
 ```
 
-### Metody Zwracające Różne Typy
+### Metoda przekształcająca jeden typ w drugi
 
 ```csharp
-public class Converter
+public static class Converter
 {
-    // Konwersja między typami
-    public static TOutput Convert<TInput, TOutput>(TInput input)
-    {
-        if (input is TOutput result)
-            return result;
-        
-        throw new InvalidOperationException(
-            $"Cannot convert {typeof(TInput).Name} to {typeof(TOutput).Name}");
-    }
+    public static TOutput Convert<TInput, TOutput>(
+        TInput input,
+        Func<TInput, TOutput> conversion)
+        => conversion(input);
 }
 
 // Użycie
-int number = Converter.Convert<string, int>("42");
+int number = Converter.Convert("42", text => int.Parse(text)); // wynik: 42
 ```
+
+Samo określenie dwóch parametrów typów nie definiuje reguły konwersji.
+Przekazana funkcja mówi, jak przekształcić `TInput` w `TOutput`. Przy operacjach
+konwersji liczbowej, parsowaniu czy mapowaniu warto korzystać z odpowiedniego
+API zamiast zakładać, że dowolny typ można bezpiecznie rzutować na inny.
 
 ---
 
@@ -125,16 +158,21 @@ int number = Converter.Convert<string, int>("42");
 ```csharp
 public class Repository<T> where T : class
 {
-    private List<T> items = new();
+    private readonly List<T> items = new();
     
     public void Add(T item) => items.Add(item);
     public void Remove(T item) => items.Remove(item);
-    public List<T> GetAll() => new(items);
-    public T GetById(int index) => index >= 0 && index < items.Count 
-        ? items[index] 
+    public IReadOnlyList<T> GetAll() => items.AsReadOnly();
+    public T? GetByIndex(int index) => index >= 0 && index < items.Count
+        ? items[index]
         : null;
 }
 ```
+
+Ograniczenie `where T : class` pozwala zwrócić `null` jako sygnał braku
+elementu, ale nie jest potrzebne, jeśli klasa ma obsługiwać także typy
+wartościowe. Nazwa `GetByIndex` podkreśla, że ten przykład wyszukuje po
+pozycji, a nie po identyfikatorze encji.
 
 ### Praktyczny Przykład: Stack<T>
 
@@ -146,6 +184,9 @@ public class Stack<T>
     
     public Stack(int capacity = 10)
     {
+        if (capacity <= 0)
+            throw new ArgumentOutOfRangeException(nameof(capacity));
+
         items = new T[capacity];
         count = 0;
     }
@@ -188,55 +229,56 @@ int value = stack.Pop();  // 2
 
 ### Kowariantność (`out`)
 
-Kowariantność pozwala na przypisanie bardziej specjalistycznego typu do bardziej ogólnego:
+Kowariantność pozwala użyć sekwencji typu bardziej pochodnego tam, gdzie
+oczekiwana jest sekwencja typu bazowego. Jest bezpieczna, bo `IEnumerable<T>`
+tylko **zwraca** elementy typu `T` - nie przyjmuje ich do dodania.
 
 ```csharp
-public interface IEnumerable<out T>  // out = kowariantny
-{
-    IEnumerator<T> GetEnumerator();
-}
-
-// Klasa bazowa
 class Animal { }
-
-// Klasa pochodna
 class Dog : Animal { }
 
-// Bez out – błąd kompilacji!
-// IEnumerable<Dog> dogs = GetAnimals();  // ❌
-
-// Z out – działa!
-public IEnumerable<Animal> GetAnimals()
-{
-    yield return new Dog();
-    yield return new Animal();
-}
-
-IEnumerable<Animal> animals = GetAnimals();
+IEnumerable<Dog> dogs = [new Dog(), new Dog()];
+IEnumerable<Animal> animals = dogs; // ✅ IEnumerable<out T>
 ```
+
+Nie oznacza to, że każdą kolekcję generyczną można przypisać w ten sposób:
+`List<Dog>` nie jest `List<Animal>`, ponieważ lista pozwala zarówno odczytywać,
+jak i dodawać elementy. Gdyby takie przypisanie było dozwolone, ktoś mógłby
+dodać do listy psa obiekt będący tylko `Animal`.
 
 ### Kontrawariantność (`in`)
 
-Kontrawariantność pozwala na przypisanie bardziej ogólnego typu do bardziej specjalistycznego:
+Kontrawariantność pozwala użyć odbiorcy bardziej ogólnego typu tam, gdzie
+oczekiwany jest odbiorca typu bardziej szczegółowego. `IComparer<Animal>`
+potrafi porównać dwa obiekty `Dog`, bo każdy pies jest zwierzęciem.
 
 ```csharp
-public interface IComparer<in T>  // in = kontrawariantny
-{
-    int Compare(T x, T y);
-}
+class Animal { }
+class Dog : Animal { }
 
-// Bez in – błąd kompilacji!
-// IComparer<Animal> animalComparer = GetDogComparer();  // ❌
-
-// Z in – działa!
-public class DogComparer : IComparer<Dog>
-{
-    public int Compare(Dog x, Dog y) => x.Name.CompareTo(y.Name);
-}
-
-// Dog jest bardziej specjalistyczne, więc możemy go przypisać do bardziej ogólnego
-IComparer<Animal> comparer = new DogComparer();
+IComparer<Animal> animalComparer = Comparer<Animal>.Create(
+    (_, _) => 0);
+IComparer<Dog> dogComparer = animalComparer; // ✅ IComparer<in T>
 ```
+
+Nie można odwrócić tego przypisania: komparator, który zna wyłącznie `Dog`,
+niekoniecznie potrafi porównać dowolne `Animal`. Wariancja dotyczy interfejsów
+i delegatów, a konwersje wymagają relacji dziedziczenia między typami
+referencyjnymi.
+
+### Kiedy wariancja nie zadziała?
+
+```csharp
+IEnumerable<string> strings = ["a", "b"];
+// IEnumerable<object> objects = strings; // ✅ string jest typem referencyjnym
+
+IEnumerable<int> numbers = [1, 2, 3];
+// IEnumerable<object> boxedNumbers = numbers; // ❌ brak wariancji dla value types
+```
+
+Wariantowe konwersje nie wykonują konwersji elementów ani boxing każdego
+elementu na żądanie. Typy wartościowe (`int`, `double`, struktury) nie korzystają
+z kowariancji/kontrawariancji w ten sposób.
 
 ---
 
@@ -253,22 +295,25 @@ var intBox = new Box<int>(42);
 var stringBox = new Box<string>("Hello");
 
 // Deconstruction
-var (content) = intBox;
+var content = intBox.Content;
 ```
 
-### Generic Async Methods
+### Metody asynchroniczne generyczne
 
 ```csharp
-public async Task<T> FetchData<T>(string url) where T : class
+public async Task<T?> FetchData<T>(HttpClient client, string url)
+    where T : class
 {
-    using (var client = new HttpClient())
-    {
-        var response = await client.GetAsync(url);
-        var json = await response.Content.ReadAsStringAsync();
-        return JsonSerializer.Deserialize<T>(json);
-    }
+    using var response = await client.GetAsync(url);
+    response.EnsureSuccessStatusCode();
+    var json = await response.Content.ReadAsStringAsync();
+    return JsonSerializer.Deserialize<T>(json);
 }
 ```
+
+`Task<T>` przenosi typ wyniku operacji asynchronicznej; generyczność nie zmienia
+zasad `async`/`await`. `HttpClient` jest przekazywany do metody, zamiast tworzyć
+nową instancję przy każdym żądaniu.
 
 ---
 
@@ -277,28 +322,32 @@ public async Task<T> FetchData<T>(string url) where T : class
 ### 1. Repository Pattern
 
 ```csharp
-public interface IRepository<T> where T : class
+public interface IEntity
 {
-    Task<T> GetById(int id);
-    Task<IEnumerable<T>> GetAll();
-    Task Add(T entity);
-    Task Update(T entity);
-    Task Delete(int id);
+    int Id { get; }
 }
 
-public class GenericRepository<T> : IRepository<T> where T : class
+public class GenericRepository<T> where T : class, IEntity
 {
-    private readonly List<T> database = new();
-    
-    public Task<T> GetById(int id)
-    {
-        // Implementacja
-        return Task.FromResult<T>(null);
-    }
-    
-    // Pozostałe metody...
+    private readonly List<T> _entities = [];
+
+    public T? GetById(int id) => _entities.FirstOrDefault(entity => entity.Id == id);
+    public IReadOnlyList<T> GetAll() => _entities.AsReadOnly();
+    public void Add(T entity) => _entities.Add(entity);
+}
+
+public class User : IEntity
+{
+    public int Id { get; init; }
+    public string Name { get; init; } = "";
 }
 ```
+
+Ograniczenie `IEntity` daje repozytorium dostęp do `Id`, a `class` pozwala
+zwrócić `null`, gdy elementu nie ma. To przykład pokazujący, jak klasa
+generyczna reużywa implementację, a ograniczenie typu definiuje wymagany
+kontrakt. Zastosowanie ograniczeń jest dokładniej opisane w
+[temacie 2](../_02_generic_constraints/README.md).
 
 ### 2. Factory Pattern
 
@@ -323,24 +372,32 @@ var person = factory.Create();
 ### 3. Builder Pattern
 
 ```csharp
-public class Builder<T> where T : class, new()
+public sealed class Builder<T>
 {
-    private readonly T instance = new();
-    private readonly Dictionary<string, object> properties = new();
+    private readonly Func<T> _factory;
+    private readonly List<Action<T>> _configuration = [];
     
-    public Builder<T> Set<TProp>(string name, TProp value)
+    public Builder(Func<T> factory) => _factory = factory;
+
+    public Builder<T> Configure(Action<T> action)
     {
-        properties[name] = value;
+        _configuration.Add(action);
         return this;
     }
-    
+
     public T Build()
     {
-        // Ustawienie właściwości na instancji
+        var instance = _factory();
+        foreach (var configure in _configuration)
+            configure(instance);
         return instance;
     }
 }
 ```
+
+W tym wariancie builder przechowuje fabrykę i kroki konfiguracji, a nie nazwy
+właściwości do ustawiania przez refleksję. Przekazanie `Func<T>` pozwala
+tworzyć typy wymagające argumentów konstruktora, bez ograniczenia `new()`.
 
 ---
 
@@ -390,7 +447,7 @@ graph LR
 
 ## 💡 Best Practices
 
-1. **Nazewnictwo** – Używaj `T`, `U`, `K`, `V` dla jednog otpowego, bardziej czytelnych nazw dla wieluparametrów
+1. **Nazewnictwo** – Używaj `T` dla pojedynczego parametru typu; dla wielu wybieraj nazwy opisowe
    ```csharp
    public class Dictionary<TKey, TValue>  // ✅ Czytelne
    public class Pair<T, U>                // ❌ Mniej jasne
@@ -412,6 +469,17 @@ graph LR
    T value = default(T);
    ```
 
+5. **Kontrakt wyniku** – Nie używaj `default(T)` jako oznaczenia braku bez przemyślenia; `0` lub `false` mogą być prawidłowymi wartościami.
+6. **Ograniczenia tylko wtedy, gdy są potrzebne** – `where` powinno umożliwiać konkretną operację albo wyrażać rzeczywisty wymóg typu; zobacz [temat 2](../_02_generic_constraints/README.md).
+
+Warto też znać różnicę między wariancją (konwersją między zgodnymi typami
+generycznymi) a przeciążeniem metod lub rzutowaniem. Podstawowe reguły
+dziedziczenia i konwersji typów omawia [moduł 07](../../07-interfejsy_abstrakcje/_06_casting_operators/README.md).
+
+Powiązane: [ograniczenia typów](../_02_generic_constraints/README.md),
+[`IEnumerable<T>`](../_03_ienumerable_ienumerator/README.md) i
+[kolekcje generyczne](../_05_collections_overview/README.md).
+
 ---
 
 ## 📚 Referencje
@@ -422,4 +490,4 @@ graph LR
 
 ---
 
-**Następnie:** Przejdź do tematu [2. Ograniczenia Typów Generycznych](_02_generic_constraints/README.md)
+**Następnie:** Przejdź do tematu [2. Ograniczenia Typów Generycznych](../_02_generic_constraints/README.md)

@@ -1,93 +1,74 @@
-# Typy Generyczne, Kolekcje i LINQ w C#
+# MODUŁ 08: Typy Generyczne, Kolekcje i LINQ w C#
 
-## 📚 Przegląd Rozdziału
+## 📚 Wprowadzenie
 
-Ten rozdział obejmuje fundamentalne koncepcje programowania generycznego w C#, w tym tworzenie oraz używanie kolekcji generycznych i zapytań LINQ. Materiały przygotowane są na podstawie nowoczesnych standardów C# (9.0 i nowszych) z praktycznymi przykładami kodu, które można uruchamiać bezpośrednio w Visual Studio Code.
+Moduł prowadzi od **generyków**, które pozwalają pisać kod dla wielu typów bez utraty bezpieczeństwa typów, przez **iterowanie i dobór kolekcji**, aż do **LINQ**, czyli składania operacji na sekwencjach danych.
 
 ### Dlaczego generyki i LINQ?
 
-Generyki umożliwiają pisanie **bezpiecznego pod względem typów** kodu wielokrotnego użytku, a LINQ (Language-Integrated Query) pozwala na ekspresyjne, deklaratywne zapytania na danych. Kombinacja tych narzędzi stanowi serce nowoczesnego programowania w C#.
+Generyk, np. `List<T>`, opisuje rodzinę typów: `List<int>` przechowuje liczby, a `List<string>` teksty. Kompilator zna typ elementu, dzięki czemu błędne przypisania wykrywa wcześniej, a użytkownik kolekcji nie musi wykonywać ręcznych rzutowań.
+
+LINQ korzysta z abstrakcji sekwencji `IEnumerable<T>`. Operatory takie jak `Where` i `Select` opisują, **co** zrobić z danymi; wiele zapytań wykonuje się dopiero podczas iteracji. Zrozumienie enumeratorów oraz zachowania kolekcji pomaga przewidzieć koszt i moment wykonania zapytania.
 
 ## 📖 Struktura Materiałów
 
-### 1. [Metody i Klasy Generyczne](_01_generic_methods_classes/README.md)
-- Wstęp do generyk – korzyści i motywacja
-- Składnia metod i klas generycznych
-- Wariancja typów (`in`, `out`)
-- Praktyczne przykłady: Stack, Queue, Repository
-- Nowości w C# 9+ (records z typami generycznymi)
+| # | Temat | Co poznasz | Wykorzystuje |
+|---|---|---|---|
+| 1 | [Metody i klasy generyczne](_01_generic_methods_classes/README.md) | Parametry typów, metody i klasy wielokrotnego użytku, wariancja `in`/`out` | Podstawy typów i interfejsów |
+| 2 | [Ograniczenia typów generycznych](_02_generic_constraints/README.md) | `where`, `new()`, ograniczenia klasowe i interfejsowe, `default` i nullable | Generyki z tematu 1 |
+| 3 | [`IEnumerable<T>` i `IEnumerator<T>`](_03_ienumerable_ienumerator/README.md) | Kontrakt iteracji, `foreach`, enumerator i `yield` | Generyki i interfejsy |
+| 4 | [Interfejsy porównania](_04_comparison_interfaces/README.md) | Naturalny porządek, wiele strategii sortowania i równość | Ograniczenia generyczne i `IEnumerable<T>` |
+| 5 | [Przegląd kolekcji](_05_collections_overview/README.md) | Dobór struktury danych do operacji i wymagań | Generyki, iteracja, porównywanie |
+| 6 | [LINQ – wprowadzenie](_06_linq_introduction/README.md) | Filtrowanie, projekcja, sortowanie, grupowanie i wykonanie odroczone | `IEnumerable<T>` i kolekcje |
+| 7 | [LINQ – techniki zaawansowane](_07_linq_advanced/README.md) | Agregacje, spłaszczanie, łączenie, operacje zbiorowe i wydajność | Tematy 3–6 |
 
-### 2. [Ograniczenia Typów Generycznych](_02_generic_constraints/README.md)
-- Klauzula `where` – wszystkie typy ograniczeń
-- `new()` – ograniczenie konstruktora
-- Ograniczenia bazowe (klasa bazowa, interfejs)
-- Wartość domyślna dla typów generycznych (`default(T)`)
-- Spłycanie typów generycznych
+### Nawigacja
 
-### 3. [IEnumerable i IEnumerator](_03_ienumerable_ienumerator/README.md)
-- Interfejs `IEnumerable<T>` i `IEnumerator<T>`
-- Metoda `GetEnumerator()`
-- Pętla `foreach` pod maską
-- Implementacja niestandardowych kolekcji iterowalnych
-- Iterator `yield` – upraszczanie implementacji
+| Przejdź do | Link |
+|---|---|
+| Temat 1 | [_01_generic_methods_classes](_01_generic_methods_classes/README.md) |
+| Temat 2 | [_02_generic_constraints](_02_generic_constraints/README.md) |
+| Temat 3 | [_03_ienumerable_ienumerator](_03_ienumerable_ienumerator/README.md) |
+| Temat 4 | [_04_comparison_interfaces](_04_comparison_interfaces/README.md) |
+| Temat 5 | [_05_collections_overview](_05_collections_overview/README.md) |
+| Temat 6 | [_06_linq_introduction](_06_linq_introduction/README.md) |
+| Temat 7 | [_07_linq_advanced](_07_linq_advanced/README.md) |
+| Poprzedni moduł | [07-interfejsy_abstrakcje](../07-interfejsy_abstrakcje/README.md) |
 
-### 4. [Interfejsy Porównania Obiektów](_04_comparison_interfaces/README.md)
-- `IComparable<T>` – porównywanie dla sortowania
-- `IComparer<T>` – elastyczne strategie porównywania
-- `IEquatable<T>` – równość obiektów
-- Sortowanie kolekcji i wyszukiwanie
-- Case studies: sortowanie złożonych obiektów
+### Powiązania z wcześniejszymi modułami
 
-### 5. [Przegląd Kolekcji](_05_collections_overview/README.md)
-- Hierarchia kolekcji w .NET
-- `List<T>`, `Dictionary<K,V>`, `Queue<T>`, `Stack<T>`
-- `HashSet<T>`, `SortedSet<T>`, `LinkedList<T>`
-- `Enumerable` vs `Collection` interfejsy
-- Wydajność i wybór właściwej kolekcji
-- Initializers i collection expressions (C# 12)
-
-### 6. [LINQ – Wprowadzenie](_06_linq_introduction/README.md)
-- Historia i motywacja dla LINQ
-- Składnia zapytań (Query Syntax) vs Method Syntax
-- Podstawowe operatory: `Where`, `Select`, `OrderBy`, `GroupBy`
-- Zakresy zmiennych i domknięcia
-- Przetwarzanie w pamięci (`LINQ to Objects`)
-- Lazy evaluation i `IEnumerable<T>`
-
-### 7. [LINQ – Zaawansowane Techniki](_07_linq_advanced/README.md)
-- Operatory agregujące: `Aggregate`, `Sum`, `Average`, `Count`
-- Spłaszczanie: `SelectMany`, `Flatten`
-- Łączenie zbiorów: `Join`, `GroupJoin`
-- `Take`, `Skip`, `TakeWhile`, `SkipWhile`
-- `Distinct`, `Except`, `Intersect`, `Union`
-- Custom LINQ operators
-- Performance considerations i optimizacje
-- Expression Trees (przegląd)
-- Nowości w C# 9+: init-only properties w LINQ
+- Tematy 1–3 korzystają z **typów, klas i interfejsów** poznanych w
+  [module 07](../07-interfejsy_abstrakcje/README.md).
+- Ograniczenia `where T : IComparable<T>` i `where T : notnull` rozwijają
+  zagadnienie kontraktów interfejsowych: ograniczenie informuje kompilator,
+  jakie operacje wolno wykonać na `T`.
+- `IComparable<T>`, `IComparer<T>` i `IEquatable<T>` to kolejne przykłady
+  interfejsów, podobnie jak kontrakty omawiane w
+  [module 07, temacie 4](../07-interfejsy_abstrakcje/_04_interfaces_intro/README.md).
+- Dziedziczenie i polimorfizm ułatwiają zrozumienie rzutowań oraz wariancji;
+  zobacz [moduł 06](../06-polimorfizm/README.md).
 
 ## 🎯 Jak Korzystać z Materiałów
 
 ### Dla Wykładowcy
-Każdy temat zawiera:
-- **README.md** – szczegółowe wyjaśnienia koncepcji z diagramami
-- **Kod demonstracyjny** – gotowe przykłady do pokazania na wykładzie
-- **Diagramy Mermaid** – wizualizacje architektury i przepływu danych
-- **Zadania dla studentów** – ćwiczenia z rozwiązaniami i wyjaśnieniami
+Każdy temat ma własny README i katalog `code/`. Układ zadań i diagramów zależy
+od tematu; sprawdź jego README, aby potwierdzić dostępne materiały.
 
 ### Dla Studenta
 1. Przeczytaj **README.md** danego tematu
 2. Przeanalizuj kod w folderze `code/`
 3. Uruchom kod: `dotnet run` w odpowiednim katalogu
-4. Przejrzyj diagramy w folderze `diagrams/`
-5. Wykonaj zadania z folderu `tasks/`
-6. Porównaj rozwiązania z podanymi odpowiedziami
+4. Przejrzyj diagramy, jeśli dany temat ma katalog `diagrams/` lub diagramy w README
+5. Wykonaj zadania, jeśli dany temat ma katalog `tasks/`
+6. Zwróć uwagę, czy zapytanie LINQ wykonuje się od razu, czy przy iteracji
 
 ## 🚀 Wymagania
 
 - .NET SDK 9.0 lub nowszy
+- C# 13 w projektach modułu; kolekcje expressions wymagają C# 12+
 - Visual Studio Code (lub Visual Studio Community)
 - C# rozszerzenie do VS Code
-- Podstawowa wiedza o OOP w C#
+- Podstawowa wiedza o typach, klasach, interfejsach i dziedziczeniu w C#
 
 ## 📦 Uruchamianie Przykładów
 
@@ -120,36 +101,29 @@ dotnet test
 - "C# Player's Guide" – RB Whitaker (generyki i praktyka)
 - "LINQ in Action" – Fabrice Marguerie
 
-## 🎓 Ścieżka Nauki
+## 🎓 Ścieżka Nauki i zależności
 
 ```
-START
-  ↓
-[1. Metody i klasy generyczne] – zrozumienie parametrów typów
-  ↓
-[2. Ograniczenia typów] – jak kontrolować typy generyczne
-  ↓
-[3. IEnumerable/IEnumerator] – iteracja i enumery
-  ↓
-[4. Interfejsy porównania] – sortowanie i równość
-  ↓
-[5. Przegląd kolekcji] – praktyczne struktury danych
-  ↓
-[6. LINQ Intro] – zapytania deklaratywne
-  ↓
-[7. LINQ Advanced] – zaawansowane operacje
-  ↓
-KONIEC – możesz pisać efektywny, elegancki kod C#!
+Generyki (1) → ograniczenia (2) → iteracja (3)
+                                  ↘ porównywanie (4) → kolekcje (5)
+                                      kolekcje + IEnumerable (3, 5)
+                                                 ↓
+                                            LINQ (6) → LINQ zaawansowane (7)
 ```
+
+Przepływ danych w LINQ warto rozumieć jako sekwencję kroków:
+źródło (`IEnumerable<T>`) → operator(y) transformujące/filtrowania →
+ewentualny operator końcowy, który pobiera wyniki. To wyjaśnia, dlaczego samo
+zbudowanie zapytania nie zawsze oznacza, że elementy zostały już przetworzone.
 
 ## 📝 Historia Wersji
 
 | Wersja | Data | Zmiany |
 |--------|------|--------|
-| 1.0 | 2026-08-30 | Inicjalna wersja materiałów dydaktycznych dla C# 9+ |
+| 1.0 | 2026-08-30 | Inicjalna wersja materiałów dydaktycznych |
 
 ---
 
 **Autor:** Materiały dydaktyczne dla kursu OOP w C#  
 **Ostatnia aktualizacja:** 2026-08-30  
-**Kompatybilność:** .NET 9.0 lub nowsze
+**Kompatybilność:** .NET 9.0 lub nowsze; sprawdź minimalną wersję C# dla omawianej składni

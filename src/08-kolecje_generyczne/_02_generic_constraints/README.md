@@ -30,6 +30,12 @@ public T GetMax<T>(T a, T b) where T : IComparable<T>
 }
 ```
 
+Ograniczenie `where` jest częścią kontraktu API: mówi, jakie typy można
+podstawić za `T`, a zarazem jakie członki kompilator pozwala wywołać w
+implementacji. Dodawaj tylko te ograniczenia, których naprawdę wymaga kod.
+Ograniczenia interfejsowe są przykładem użycia kontraktów opisanych w
+[module 07](../../07-interfejsy_abstrakcje/_04_interfaces_intro/README.md).
+
 ---
 
 ## 📖 Typy Ograniczeń
@@ -41,11 +47,16 @@ public class SortedList<T> where T : IComparable<T>
 {
     public void Sort(List<T> items)
     {
-        // T gwarantuje metodę CompareTo
+        // T gwarantuje CompareTo dla tego samego typu T
         items.Sort((a, b) => a.CompareTo(b));
     }
 }
 ```
+
+`IComparable<T>` oznacza tutaj „T potrafi porównać się z innym T”. To wymóg
+inny niż `IComparer<T>`: ograniczenie mówi, jaką operację zapewnia element,
+natomiast komparator jest obiektem strategii przekazywanym do sortowania.
+Porównanie obu interfejsów opisuje [temat 4](../_04_comparison_interfaces/README.md).
 
 ### 2. Ograniczenie Klasy Bazowej
 
@@ -76,11 +87,16 @@ public class Factory<T> where T : new()
     public T Create() => new T();  // Musi mieć bezparametrowy konstruktor
 }
 
-public class ProgramFactory : Factory<Configuration>
-{
-    // Configuration musi mieć Configuration() { }
-}
+public class Configuration { } // publiczny konstruktor bez parametrów jest domyślny
+
+var configurationFactory = new Factory<Configuration>();
+Configuration configuration = configurationFactory.Create();
 ```
+
+`new()` wymaga publicznego konstruktora bez parametrów. Nie pozwala wywołać
+konstruktora z argumentami ani wybrać implementacji z kontenera DI. Jeśli
+obiekt potrzebuje konfiguracji, zwykle lepsza jest jawna fabryka lub funkcja
+tworząca niż ograniczenie `new()`.
 
 ### 4. Ograniczenie Klasy (Reference Type)
 
@@ -96,6 +112,12 @@ public class Repository<T> where T : class
 }
 ```
 
+`class` ogranicza `T` do typów referencyjnych, ale samo nie wyklucza `null`
+w każdym kontekście nullable. Przy włączonym nullable reference types zapis
+`where T : class` wymaga nie-nullowalnego typu referencyjnego, a
+`where T : class?` dopuszcza także nullable reference type. Ograniczenie
+`notnull` jest inną możliwością, gdy typ wartościowy też ma być dozwolony.
+
 ### 5. Ograniczenie Struktury (Value Type)
 
 ```csharp
@@ -103,12 +125,17 @@ public class ValueHolder<T> where T : struct
 {
     public bool TryGetValue(out T value)
     {
-        value = default(T);
-        // T jest zawsze wartościowy, nigdy null
-        return true;
+        value = default;
+        // T nie może być nullable reference type ani Nullable<T>
+        return false;
     }
 }
 ```
+
+`struct` obejmuje typy wartościowe, np. `int` i własne `struct`, lecz wyklucza
+`Nullable<T>` (np. `int?`). Jeśli potrzebna jest wartość opcjonalna, użyj
+`T?` razem z ograniczeniem `where T : struct`, a nie próbuj podać `int?` jako
+samego typu `T`.
 
 ### 6. Ograniczenie `notnull` (C# 8+)
 
@@ -125,6 +152,12 @@ public class NotNullCache<T> where T : notnull
 }
 ```
 
+`notnull` dopuszcza typy wartościowe i nie-nullowalne typy referencyjne.
+W kontekście nullable jest to przede wszystkim ograniczenie sprawdzane przez
+kompilator; naruszenie może być ostrzeżeniem, a nie zawsze błędem runtime.
+To wymaganie jest przydatne np. dla kluczy `Dictionary<TKey, TValue>`, które
+nie mogą być `null`.
+
 ### 7. Kombinacja Ograniczeń
 
 ```csharp
@@ -138,9 +171,9 @@ public interface ITimestamped
     DateTime CreatedAt { get; set; }
 }
 
-// T musi być: klasą, implementować interfejs, mieć Entity jako bazę, mieć new()
+// T musi dziedziczyć po Entity, implementować ITimestamped i mieć new()
 public class AuditedRepository<T> 
-    where T : class, Entity, ITimestamped, new()
+    where T : Entity, ITimestamped, new()
 {
     public T Create()
     {
@@ -158,79 +191,104 @@ public class AuditedRepository<T>
 ### Operator `default`
 
 ```csharp
-public T GetValueOrDefault<T>(T? value, T? defaultValue) 
+public T GetValueOrDefault<T>(T? value, T? defaultValue)
     where T : class
 {
     return value ?? defaultValue;
 }
 
-// Dla value types
-public T GetValueOrDefault<T>(T value, T defaultValue) 
-    where T : struct, IEquatable<T>
+// Dla typów wartościowych użyj Nullable<T>
+public T GetValueOrDefault<T>(T? value, T defaultValue)
+    where T : struct
 {
-    return value.Equals(default(T)) ? defaultValue : value;
+    return value ?? defaultValue;
 }
 
-// Uniwersalne - C# 7.1+
+// Wartość domyślna typu generycznego
 public T GetDefault<T>()
 {
-    return default!;  // ! oznacza "nullable forgiving operator"
+    return default!;  // ! wycisza ostrzeżenie nullable, nie zmienia wartości runtime
 }
 ```
 
-### Wyrażenie `default` (C# 7.1+)
+`default(T)` (lub krótsze `default`) zależy od podstawionego typu: dla `int`
+to `0`, dla `bool` `false`, dla typu referencyjnego `null`, a dla struktury
+wartość złożona z domyślnych wartości jej pól. Nie traktuj go automatycznie
+jako „brak wartości” - zero może być poprawnym wynikiem. `T?` przy
+`where T : struct` oznacza `Nullable<T>`; dla typu referencyjnego nullable
+jest adnotacją kontraktu i analizą kompilatora.
+
+### Wyrażenie `default` i nullable
 
 ```csharp
-public T? TryParse<T>(string input) where T : struct
+public static bool TryParseInt(string input, out int value)
 {
-    if (int.TryParse(input, out int value) && value is T)
-        return (T)(object)value;
-    
-    return default;  // Null dla nullable<T>
+    if (int.TryParse(input, out value))
+        return true;
+
+    value = default;
+    return false;
 }
 ```
+
+Parsowanie tekstu do dowolnego `T` nie może być zrobione przez rzutowanie
+`int` na `T`: to różne operacje. Dla generycznego parsowania potrzebny jest
+kontrakt parsowania, np. `IParsable<T>` (C# 11), albo przekazana funkcja
+parsująca.
 
 ---
 
-## 🔄 Spłycanie Typów (Type Erasure)
+## 🔄 Reprezentacja generyków w .NET (a type erasure)
 
-C# **NIE** stosuje type erasure jak Java. Każdy typ generyczny jest specjalizowany:
+C#/.NET nie stosuje type erasure w taki sposób jak Java: zamknięty typ
+generyczny zachowuje argument typu, który można odczytać przez refleksję.
+Nie oznacza to jednak, że CLR generuje osobną kopię kodu dla każdego typu
+referencyjnego. Zwykle kod dla typów referencyjnych jest współdzielony, a
+typy wartościowe mogą otrzymywać specjalizowane implementacje.
 
 ```csharp
-// C# - tworzy osobny kod dla każdego T
+// To różne zamknięte typy generyczne, mimo wspólnej definicji List<T>
 List<int> ints = new();
 List<string> strings = new();
 List<Dog> dogs = new();
-// Three completely separate generated types at runtime
 
-// Sprawdzenie
 Console.WriteLine(ints.GetType() == strings.GetType());  // false
 Console.WriteLine(ints.GetType().IsGenericType);  // true
 Console.WriteLine(ints.GetType().GetGenericArguments()[0]);  // System.Int32
 ```
 
+W praktyce refleksja widzi `List<int>` i `List<string>` jako osobne zamknięte
+typy. Mechanizm implementacji kodu jest szczegółem CLR i nie powinien być
+utożsamiany z „osobnym źródłem” lub osobną ręcznie napisaną klasą dla każdego
+`T`.
+
 ---
 
 ## 🧩 Praktyczne Przykłady
 
-### 1. Dependency Injection Pattern
+### 1. Fabryka z ograniczeniem `new()`
 
 ```csharp
 public interface IService { }
 
-public class ServiceLocator<T> where T : class, IService, new()
+public class ServiceFactory<T> where T : class, IService, new()
 {
-    public T GetService()
+    public T Create()
     {
-        return new T();  // new() constraint
+        return new T();
     }
 }
 
 public class UserService : IService { }
 
-var locator = new ServiceLocator<UserService>();
-var service = locator.GetService();
+var factory = new ServiceFactory<UserService>();
+var service = factory.Create();
 ```
+
+To prosta fabryka, a nie pełny kontener DI ani wzorzec Service Locator.
+Ograniczenie `new()` oznacza, że fabryka nie potrafi przekazać zależności
+konstruktora. W aplikacjach, gdzie usługi mają zależności, jawna fabryka lub
+DI przez konstruktor są zwykle właściwsze.
 
 ### 2. Walidacja i Serializacja
 
@@ -282,7 +340,7 @@ public record Repository<T>(List<T> Items)
 }
 ```
 
-### Generic Virtual Members
+### Generyczny członek interfejsu
 
 ```csharp
 public interface ITransformer<T>
@@ -290,6 +348,11 @@ public interface ITransformer<T>
     TResult Transform<TResult>(T value) where TResult : class;
 }
 ```
+
+Interfejs i jego implementacja są generyczne względem `T`, a sama metoda ma
+dodatkowy parametr typu `TResult`. Ograniczenie na `TResult` pozwala metodzie
+zakładać, że wynik jest typem referencyjnym. Nie oznacza to, że metoda jest
+wirtualna - generyczność i polimorfizm to niezależne cechy.
 
 ---
 
@@ -339,6 +402,10 @@ graph TD
    public T? GetOrDefault<T>(T? value) where T : class
    ```
 
+`class` w tym przykładzie ogranicza typ do referencji; jeśli brak wartości
+ma być reprezentowany przez `null`, uwzględnij konfigurację nullable projektu
+i jasno opisz, czy parametr może przyjmować `null`.
+
 ---
 
 ## 📚 Referencje
@@ -348,4 +415,4 @@ graph TD
 
 ---
 
-**Następnie:** [3. IEnumerable i IEnumerator]../_03_ienumerable_ienumerator/README.md
+**Następnie:** [3. IEnumerable i IEnumerator](../_03_ienumerable_ienumerator/README.md)

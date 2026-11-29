@@ -9,11 +9,26 @@
 
 ## 🎯 Dlaczego IEnumerable?
 
-`IEnumerable<T>` stanowi fundament iteracji w C#. Umożliwia:
+`IEnumerable<T>` stanowi fundament iteracji w C#. Zapewnia kontrakt pobrania
+enumeratora, który umożliwia:
 - ✅ Jednolity interfejs dla wszystkich kolekcji
 - ✅ Pętlę `foreach` dla dowolnych typów
 - ✅ LINQ queries
-- ✅ Deferred execution
+- ✅ Budowanie źródeł i operatorów, które mogą działać z opóźnieniem
+
+Sam interfejs nie gwarantuje wykonania odroczonego: metoda zwracająca
+`IEnumerable<T>` może najpierw obliczyć i zapisać wszystkie wyniki. Odroczenie
+wynika z implementacji, np. iteratora `yield` albo konkretnego operatora LINQ.
+
+Kolekcja przechowuje lub udostępnia dane; `IEnumerable<T>` obiecuje jedynie,
+że można poprosić ją o sekwencję elementów. Nie gwarantuje indeksowania,
+modyfikacji, znanej liczby elementów ani tego, że iteracja może być powtarzana
+bez skutków ubocznych. Dlatego kod przyjmujący `IEnumerable<T>` jest elastyczny,
+ale powinien uważać na wielokrotne przechodzenie po źródle.
+
+LINQ używa tego kontraktu do składania zapytań - zobacz
+[temat 6](../_06_linq_introduction/README.md). Podstawy interfejsów oraz
+implementacji kontraktu opisuje także [moduł 07](../../07-interfejsy_abstrakcje/_04_interfaces_intro/README.md).
 
 ## 📖 Interfejsy Fundamentalne
 
@@ -26,20 +41,26 @@ public interface IEnumerable<out T>
 }
 ```
 
-Zwraca enumerator dla danej kolekcji.
+`GetEnumerator()` rozpoczyna nową iterację i zwraca obiekt, który ją prowadzi.
+`out T` oznacza kowariancję: sekwencję bardziej szczegółowego typu można
+odczytywać jako sekwencję typu bazowego. Nie oznacza to możliwości dodawania
+elementów do sekwencji.
 
 ### IEnumerator<T>
 
 ```csharp
-public interface IEnumerator<out T> : IDisposable
+public interface IEnumerator<out T> : IDisposable, IEnumerator
 {
     T Current { get; }
     bool MoveNext();
-    void Reset();
 }
 ```
 
-Pozwala na iterację przez elementy.
+`MoveNext()` przesuwa pozycję na kolejny element i zwraca `false`, gdy sekwencja
+się skończy. `Current` zwraca element na bieżącej pozycji; przed pierwszym
+`MoveNext()` i po zwróceniu `false` odczyt `Current` nie jest dozwolony.
+`Reset()` należy do bazowego, niegenerycznego `IEnumerator`, ale wiele
+enumeratorów nie obsługuje cofania i zgłasza `NotSupportedException`.
 
 ---
 
@@ -63,6 +84,12 @@ using (var enumerator = collection.GetEnumerator())
 }
 ```
 
+`foreach` odpowiada uproszczonemu schematowi powyżej: pobiera enumerator,
+sprawdza `MoveNext`, odczytuje `Current`, a na końcu zwalnia enumerator przez
+`Dispose` (także przy wcześniejszym wyjściu lub wyjątku). Kompilator może
+optymalizować szczegóły dla tablic i konkretnych kolekcji, ale kontrakt
+iterowania pozostaje ten sam.
+
 ---
 
 ## 💻 Implementacja Ręczna
@@ -72,7 +99,7 @@ using (var enumerator = collection.GetEnumerator())
 ```csharp
 public class ManualList<T> : IEnumerable<T>
 {
-    private T[] items;
+    private readonly T[] items;
     private int count;
     
     public ManualList()
@@ -83,6 +110,9 @@ public class ManualList<T> : IEnumerable<T>
     
     public void Add(T item)
     {
+        if (count == items.Length)
+            throw new InvalidOperationException("Lista jest pełna");
+
         items[count++] = item;
     }
     
@@ -104,7 +134,15 @@ public class ManualList<T> : IEnumerable<T>
             this.list = list;
         }
         
-        public T Current => list.items[index];
+        public T Current
+        {
+            get
+            {
+                if (index < 0 || index >= list.count)
+                    throw new InvalidOperationException("Enumerator nie wskazuje elementu");
+                return list.items[index];
+            }
+        }
         
         object IEnumerator.Current => Current!;
         
@@ -120,6 +158,13 @@ public class ManualList<T> : IEnumerable<T>
     }
 }
 ```
+
+Ręczne pisanie enumeratora rzadko jest potrzebne - trzeba poprawnie obsłużyć
+stan początkowy, koniec sekwencji, `Current` oraz zwalnianie zasobów. Ten
+przykład jest dydaktyczny; `List<T>` jest właściwym wyborem dla typowej
+modyfikowalnej listy. `ManualList<T>` ma stałą pojemność i zgłasza wyjątek
+po zapełnieniu; pokazuje to, że implementacja enumeratora nie zapewnia
+automatycznie zachowania pełnej kolekcji.
 
 ---
 
@@ -141,6 +186,9 @@ public class YieldList<T> : IEnumerable<T>
     
     public void Add(T item)
     {
+        if (count == items.Length)
+            Array.Resize(ref items, items.Length * 2);
+
         items[count++] = item;
     }
     
@@ -156,7 +204,10 @@ public class YieldList<T> : IEnumerable<T>
 }
 ```
 
-Kompilator **automatycznie** generuje klasy enumeratora!
+Kompilator **automatycznie** generuje enumerator, który zapamiętuje swoją
+pozycję pomiędzy wywołaniami `MoveNext()`. Wykonanie iteratora jest odroczone:
+ciało metody zaczyna działać, gdy klient rozpoczyna iterację, a `yield return`
+zwraca pojedynczy element i zatrzymuje wykonanie do następnego kroku.
 
 ### Yield Break
 
@@ -172,6 +223,10 @@ public IEnumerable<int> GetNumbersUntilZero()
     }
 }
 ```
+
+`yield break` kończy bieżącą sekwencję. Iterator nie może w tej samej metodzie
+z blokiem `yield` zwrócić `null` przez `return null`; jeśli metoda zwraca
+`IEnumerable<T>`, oznacz brak wyników pustą sekwencją (`yield break`).
 
 ---
 
@@ -209,6 +264,10 @@ foreach (var i in new Range(1, 5))
 }
 ```
 
+Zakres jest półotwarty: zawiera `start`, ale nie zawiera `end`, podobnie jak
+indeksowanie i `Enumerable.Range(start, count)`. Warto ustalić takie granice
+jawnie, żeby uniknąć błędów o jeden element.
+
 ### 2. Fibonacci Sequence
 
 ```csharp
@@ -243,7 +302,7 @@ foreach (var fib in new Fibonacci(5))
 ```csharp
 public class ReverseIterator<T> : IEnumerable<T>
 {
-    private T[] items;
+    private readonly T[] items;
     
     public ReverseIterator(T[] items) => this.items = items;
     
@@ -263,6 +322,10 @@ var reversed = new ReverseIterator<int>(new[] { 1, 2, 3 });
 // Iteruje: 3, 2, 1
 ```
 
+Klasa przechowuje referencję do tablicy, a nie jej kopię. Jeśli tablica
+zostanie zmieniona przed lub podczas iteracji, wyniki mogą odzwierciedlać
+zmienione dane. Jeśli potrzebna jest migawka, skopiuj tablicę w konstruktorze.
+
 ---
 
 ## 🆕 Nowoczesne Cechy (C# 9+)
@@ -281,15 +344,15 @@ public IEnumerable<int> GetNumbers()
 var doubled = GetNumbers().Select(x => x * 2);
 ```
 
-### Nullable Iterator
+### Pusta sekwencja w iteratorze
 
 ```csharp
-public IEnumerable<string>? GetNames()
+public IEnumerable<string> GetNames(bool includeName)
 {
-    if (someCondition)
+    if (includeName)
         yield return "Alice";
     else
-        yield break;  // Lub zwróć null
+        yield break;  // Pusta sekwencja
 }
 ```
 
@@ -320,7 +383,7 @@ graph TD
 
 ## 💡 Best Practices
 
-1. **Zawsze implementuj `IEnumerable` (non-generic)**
+1. **Implementując `IEnumerable<T>`, jawnie dodaj wymagany mostek non-generic**
    ```csharp
    IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
    ```
@@ -343,6 +406,12 @@ graph TD
    }
    ```
 
+   Gdy iterator używa `yield`, kompilator generuje obsługę stanu i `Dispose`;
+   własną implementację `Dispose` pisz tylko wtedy, gdy rzeczywiście
+   implementujesz enumerator ręcznie.
+4. **Nie zakładaj, że `IEnumerable<T>` można przejść wielokrotnie** — źródło może
+   czytać strumień, wykonywać zapytanie lub mieć skutki uboczne.
+
 ---
 
 ## 📚 Referencje
@@ -352,4 +421,4 @@ graph TD
 
 ---
 
-**Następnie:** [4. Interfejsy Porównania Obiektów]../_04_comparison_interfaces/
+**Następnie:** [4. Interfejsy porównania obiektów](../_04_comparison_interfaces/README.md)
