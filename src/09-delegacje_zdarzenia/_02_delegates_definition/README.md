@@ -15,6 +15,11 @@ Nauczysz się **HOW** - jak deklarować, instancjować i wywoływać delegacje. 
 
 ## 📖 Deklaracja Delegacji
 
+Deklaracja delegaty nie tworzy jeszcze metody ani nie uruchamia kodu. Tworzy
+nowy typ, którego sygnatura jest częścią kontraktu: metoda przypisana później
+musi mieć zgodne parametry i typ zwracany. Delegata może wskazywać metodę
+statyczną, metodę instancji albo funkcję lambda.
+
 ### Składnia Podstawowa
 
 ```csharp
@@ -70,7 +75,7 @@ public class Calculator
     
     public static void Main()
     {
-        // Przypiś istniejącą metodę
+        // Przypisz istniejącą metodę (konwersja grupy metod)
         MathOp op1 = Add;
         MathOp op2 = Multiply;
         
@@ -129,11 +134,16 @@ Op m2 = delegate(int x, int y) { return x + y; };
 // 3. Lambda (najnowoczesniej)
 Op m3 = (x, y) => x + y;
 
-// Wszystkie działają identycznie!
+// Wszystkie dają ten sam wynik dla tego przykładu
 Console.WriteLine(m1(5, 3));  // 8
 Console.WriteLine(m2(5, 3));  // 8
 Console.WriteLine(m3(5, 3));  // 8
 ```
+
+Metoda nazwana jest najlepsza, gdy zachowanie ma własną nazwę, dokumentację
+lub będzie używane w wielu miejscach. Lambda i metoda anonimowa są wygodne dla
+krótkiej logiki lokalnej. Wszystkie trzy formy tworzą obiekt zgodny z typem
+delegaty, ale mogą różnić się czytelnością i tym, czy tworzą domknięcie.
 
 ---
 
@@ -181,6 +191,11 @@ if (notifier != null)
 }
 ```
 
+Delegata może być `null`, jeśli nie przypisano jej żadnej metody. Operator
+`?.Invoke(...)` wywołuje ją tylko wtedy, gdy istnieje. W kodzie, który wymaga
+callbacku, lepiej odrzucić `null` przez `ArgumentNullException.ThrowIfNull`
+niż cicho pominąć operację.
+
 ---
 
 ## 🔗 Multicast Delegates
@@ -213,20 +228,22 @@ loggers("System started");
 ```csharp
 public delegate void Logger(string message);
 
-Logger log = null!;
-log += m => Console.WriteLine($"Log1: {m}");
-log += m => Console.WriteLine($"Log2: {m}");
-log += m => Console.WriteLine($"Log3: {m}");
+Logger? log = null;
+Logger log1 = m => Console.WriteLine($"Log1: {m}");
+Logger log2 = m => Console.WriteLine($"Log2: {m}");
+Logger log3 = m => Console.WriteLine($"Log3: {m}");
+log += log1;
+log += log2;
+log += log3;
 
 Console.WriteLine("=== All Loggers ===");
-log("Event happened");
+log?.Invoke("Event happened");
 
-// Usuń drugiego loggera
-log -= m => Console.WriteLine($"Log2: {m}");
+// Usuń drugiego loggera - użyj tej samej referencji delegaty
+log -= log2;
 
 Console.WriteLine("\n=== After Removing Log2 ===");
-log("Another event");
-// Note: Może nie zadziałać idealnie - lambda bez referencji trudna do usunięcia!
+log?.Invoke("Another event");
 ```
 
 ### Prawidłowy Multicast
@@ -277,6 +294,29 @@ int result = ops(5, 3);
 // Result (ostatnia zwrócona wartość): 2 (5 - 3)
 ```
 
+Delegata multicast przechowuje listę wywołań i uruchamia je sekwencyjnie,
+zwykle w kolejności dodania. Dla delegaty zwracającej wynik zachowany zostaje
+wynik **ostatniego** handlera - wcześniejsze wyniki są obliczone, ale
+nadpisane. Jeśli jeden handler zgłosi wyjątek, standardowe wywołanie przerywa
+przechodzenie do kolejnych handlerów. Gdy potrzebujesz niezależnie obsłużyć
+błędy lub zebrać wyniki wszystkich operacji, przejdź po
+`GetInvocationList()` i zdefiniuj własną politykę.
+
+Multicast nie jest automatycznie potokiem transformacji. Dla kroków typu
+`string -> string` użyj listy delegat i przekaż wynik jednego kroku do
+następnego:
+
+```csharp
+var steps = new List<Func<string, string>>
+{
+    text => text.Trim(),
+    text => text.ToUpperInvariant()
+};
+
+var result = steps.Aggregate("  hello  ",
+    (current, step) => step(current)); // "HELLO"
+```
+
 ---
 
 ## 🔀 Variance w Delegacjach
@@ -284,28 +324,38 @@ int result = ops(5, 3);
 ### Covariance (Out)
 
 ```csharp
-public delegate Animal GetAnimal();  // Zwraca Animal
+public delegate T AnimalFactory<out T>();
 
+public class Animal { }
 public class Dog : Animal { }
 
-// Covariance: Możliwe przypisanie Dog do Animal
-GetAnimal getAnimal = () => new Dog();
+AnimalFactory<Dog> createDog = () => new Dog();
+AnimalFactory<Animal> createAnimal = createDog; // ✅ out T
 
-// Dlaczego bezpieczne? Dog IS-A Animal
+// Każdy Dog jest Animal, więc fabryka psa może być użyta jako fabryka Animal
 ```
 
 ### Contravariance (In)
 
 ```csharp
-public delegate void ProcessAnimal(Animal animal);
+public delegate void Process<in T>(T value);
 
+public class Animal { }
 public class Dog : Animal { }
 
-// Contravariance: Możliwe przypisanie ProcessDog do ProcessAnimal
-ProcessAnimal process = (Animal a) => Console.WriteLine("Processing animal");
-
-// Dlaczego bezpieczne? Możesz przetwarzać bardziej specjalistycznie
+Process<Animal> processAnimal =
+    animal => Console.WriteLine("Processing an animal");
+Process<Dog> processDog = processAnimal; // ✅ in T
 ```
+
+`processAnimal` potrafi obsłużyć każdego `Animal`, więc bezpiecznie obsłuży
+również `Dog`. Odwrotne przypisanie nie byłoby bezpieczne: handler znający
+wyłącznie `Dog` nie musi umieć obsłużyć dowolnego `Animal`.
+
+Wariancja działa dla zgodnych typów referencyjnych i tylko wtedy, gdy parametry
+typu są używane zgodnie z `in`/`out`. To te same reguły, które występują przy
+`IEnumerable<out T>` i `IComparer<in T>` w
+[module 08](../../08-kolecje_generyczne/_01_generic_methods_classes/README.md).
 
 ---
 
@@ -314,40 +364,37 @@ ProcessAnimal process = (Animal a) => Console.WriteLine("Processing animal");
 ### Pattern: Event Handler
 
 ```csharp
-// Standard .NET event handler
-public delegate void EventHandler(object? sender, EventArgs e);
-
 public class Button
 {
-    private EventHandler? onClick;
-    
-    public event EventHandler? OnClick
-    {
-        add => onClick += value;
-        remove => onClick -= value;
-    }
+    public event EventHandler? Clicked;
     
     public void Click()
     {
-        onClick?.Invoke(this, EventArgs.Empty);
+        Clicked?.Invoke(this, EventArgs.Empty);
     }
 }
 ```
 
+`EventHandler` jest już predefiniowaną delegatą w .NET, więc nie trzeba
+deklarować jej ponownie. Zwykła deklaracja `event` ukrywa wewnętrzny delegat:
+kod spoza `Button` może użyć tylko `+=` i `-=`, natomiast `Button` jako
+publisher może wywołać `Clicked`.
+
 ### Pattern: Func vs Action
 
 ```csharp
-// Action - procedura, nie zwraca wartości
-public delegate void Action();                    // Brak parametrów
-public delegate void Action<T>(T obj);            // 1 parametr
-public delegate void Action<T1, T2>(T1 x, T2 y); // 2 parametry
+// Action i Func są już zdefiniowane w System
+Action log = () => Console.WriteLine("Logged");
+Action<string> print = message => Console.WriteLine(message);
 
-// Func - funkcja, zwraca wartość
-public delegate TResult Func<out TResult>();                      // Brak parametrów
-public delegate TResult Func<in T, out TResult>(T obj);            // 1 parametr
-public delegate TResult Func<in T1, in T2, out TResult>(T1 x, T2 y); // 2 parametry
+Func<int, int> square = value => value * value;
+Func<int, string> format = value => $"Value: {value}";
 ```
 
+`Action` opisuje procedurę bez wyniku, `Func` ma wynik określony przez ostatni
+parametr typu. `Predicate<T>` jest wyspecjalizowaną delegatą zwracającą
+`bool`; `Func<T, bool>` może opisać podobną funkcję, ale konkretne API może
+wymagać jednego z tych typów.
 ---
 
 ## 📊 Podsumowanie: Delegacje Step-by-Step
@@ -372,6 +419,13 @@ public delegate TResult Func<in T1, in T2, out TResult>(T1 x, T2 y); // 2 parame
    - Wszystkie odpalane sekwencyjnie
 ```
 
+### Delegata a metoda
+
+Metoda jest członkiem typu i ma implementację. Delegata jest wartością, którą
+można przechowywać, przekazywać, łączyć i wywoływać później. Do metody można
+przypisać delegatę tylko wtedy, gdy sygnatury są zgodne (z uwzględnieniem
+dozwolonej wariancji i konwersji referencji).
+
 ---
 
 ## 🔗 Referencje
@@ -379,6 +433,17 @@ public delegate TResult Func<in T1, in T2, out TResult>(T1 x, T2 y); // 2 parame
 - [Delegates - Microsoft Docs](https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/types/delegates)
 - [Action, Func, Predicate](https://learn.microsoft.com/en-us/dotnet/api/system.action)
 - [Covariance and Contravariance](https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/functional/delegates-type-safety)
+
+---
+
+## 🔗 Powiązane tematy
+
+- [Predefiniowane delegaty](../_03_predefined_generic_delegates/README.md)
+  pokazują, kiedy zamiast własnego typu użyć `Action`, `Func` lub `Predicate`.
+- [Lambda i metody anonimowe](../_04_lambda_anonymous/README.md) rozwijają
+  składnię funkcji przekazywanych do delegat.
+- Ograniczenie `event` względem publicznej delegaty poznasz w
+  [temacie 5](../_05_events_fundamentals/README.md).
 
 ---
 

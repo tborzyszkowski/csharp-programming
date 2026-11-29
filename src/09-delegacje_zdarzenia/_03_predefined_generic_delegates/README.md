@@ -4,6 +4,12 @@
 
 Zamiast definiować własne delegacje, nauczysz się używać predefiniowanych delegacji generycznych .NET: `Action<T>`, `Func<T, TResult>` i `Predicate<T>`.
 
+Są to zwykłe typy delegat z biblioteki `System`, a nie specjalny mechanizm
+wykonywania kodu. Lambda lub metoda nazwana zostaje przypisana do konkretnego
+typu na podstawie kontekstu. Jeśli API ma sygnaturę `Action<T>`, przekazujesz
+zachowanie bez wyniku; jeśli ma `Func<T, TResult>`, przekazujesz funkcję
+produkującą `TResult`.
+
 ### Słowa Kluczowe
 - `Action<T>` - procedura (brak zwracanej wartości)
 - `Func<T, TResult>` - funkcja (ze zwracaną wartością)
@@ -20,6 +26,10 @@ Zamiast definiować własne delegacje, nauczysz się używać predefiniowanych d
 - Przyjmuje parametr typu `T`
 - **Nie zwraca wartości** (void)
 - Wykonuje operację/efekt uboczny
+
+`Action` nie informuje wywołującego o wyniku przez wartość zwrotną. Jeśli
+operacja może się nie udać, użyj jawnego wyniku, wyjątku albo asynchronicznego
+`Func<T, Task>`/`Func<T, Task<TResult>>`.
 
 ### Podstawowe Użycie
 
@@ -48,6 +58,7 @@ numbers.ForEach(n => Console.WriteLine(n));
 // Przykład 2: Callback
 public void ProcessWithCallback(string data, Action<string> onComplete)
 {
+    ArgumentNullException.ThrowIfNull(onComplete);
     Console.WriteLine($"Processing: {data}");
     Thread.Sleep(500);
     onComplete($"Completed: {data}");
@@ -62,6 +73,10 @@ loggers += msg => Console.WriteLine($"[FILE] {msg}");
 loggers("Important message");
 ```
 
+To callback synchroniczny - metoda blokuje bieżący wątek przez `Sleep`.
+W prawdziwym API asynchronicznym lepszy może być wynik
+`Task<string>` i `await`, opisany w [module 11](../../11-async/README.md).
+
 ---
 
 ## 🔧 Func<T, TResult> - Funkcje
@@ -72,6 +87,10 @@ loggers("Important message");
 - Przyjmuje parametr typu `T`
 - **Zwraca wartość** typu `TResult`
 - Wykonuje operację i produkuje wynik
+
+W nazwie `Func<T1, T2, TResult>` wszystkie typy oprócz ostatniego są
+parametrami wejściowymi, a ostatni jest typem wyniku. `Func<TResult>` nie ma
+parametrów wejściowych.
 
 ### Podstawowe Użycie
 
@@ -129,6 +148,11 @@ Console.WriteLine(final);  // Output: Result: 10
 - **Zwraca bool** - true/false
 - Testuje warunek
 
+`Predicate<T>` jest używany przez starsze API kolekcji, np. `List<T>.FindAll`
+i `FindIndex`. Operatory LINQ, takie jak `Where`, przyjmują zwykle
+`Func<T, bool>`. Oba typy opisują funkcję zwracającą `bool`, ale nie są
+identycznymi typami delegat - konwersja zależy od kontekstu wywołania.
+
 ### Podstawowe Użycie
 
 ```csharp
@@ -176,7 +200,7 @@ int index = numbers.FindIndex(n => n > 5);  // 5 (index of 6)
 ### Praktyczny Przykład
 
 ```csharp
-List<int> data = new { 1, 2, 3, 4, 5 };
+List<int> data = new() { 1, 2, 3, 4, 5 };
 
 // Action - wypisz
 Action<int> printer = n => Console.WriteLine(n);
@@ -254,6 +278,25 @@ products.ProcessAll(p => Console.WriteLine($"{p.name}: ${p.price}"));
 var names = products.TransformAll(p => p.name);
 ```
 
+W tym przykładzie `FilteredCollection<T>` przechowuje dane, a delegaty
+definiują operacje wykonywane na tych danych. `Predicate<T>` wybiera elementy,
+`Action<T>` wykonuje efekt uboczny, a `Func<T, R>` zmienia typ i kształt
+wyniku. To ten sam model, na którym opierają się operatory LINQ z
+[modułu 08](../../08-kolecje_generyczne/README.md).
+
+### Reguła wyboru
+
+```csharp
+Action<int> observe = value => Console.WriteLine(value); // obserwuj
+Func<int, string> map = value => value.ToString();       // przekształć
+Predicate<int> accept = value => value > 0;              // sprawdź
+```
+
+Jeśli lambda ma tylko opisywać warunek używany w LINQ, najczęściej nie trzeba
+deklarować zmiennej typu delegaty - `numbers.Where(n => n > 0)` jest
+czytelniejsze. Jawny typ warto nadać wtedy, gdy zachowanie jest wielokrotnie
+używane, przekazywane dalej albo chcesz wyraźnie opisać kontrakt.
+
 ---
 
 ## 🔗 Referencje
@@ -261,6 +304,17 @@ var names = products.TransformAll(p => p.name);
 - [Action (System)](https://learn.microsoft.com/en-us/dotnet/api/system.action)
 - [Func (System)](https://learn.microsoft.com/en-us/dotnet/api/system.func-2)
 - [Predicate (System)](https://learn.microsoft.com/en-us/dotnet/api/system.predicate-1)
+
+---
+
+## 🔗 Powiązane tematy
+
+- [Lambda i metody anonimowe](../_04_lambda_anonymous/README.md) pokazują,
+  jak kompilator wywnioskuje typ parametrów delegaty z kontekstu.
+- Operatory LINQ używające `Func` są opisane w
+  [module 08](../../08-kolecje_generyczne/_06_linq_introduction/README.md).
+- Callback i broadcast przez zdarzenia porównuje
+  [temat 7](../_07_delegates_vs_events/README.md).
 
 ---
 

@@ -4,6 +4,11 @@
 
 Nauczysz się pisać kod inline z wyrażeniami lambda i metodami anonimowymi - najnowoczesnymi sposobami pracy z delegacjami.
 
+Lambda nie jest osobnym typem. Jest składnią, z której kompilator tworzy
+delegatę albo drzewo wyrażeń zależnie od typu docelowego. Dlatego ta sama
+lambda może być użyta jako `Func<int, bool>` lub jako
+`Expression<Func<int, bool>>`, ale te wartości mają inne zastosowanie.
+
 ---
 
 ## 📖 Metody Anonimowe (Starsza Składnia)
@@ -29,6 +34,11 @@ Console.WriteLine(calc(5, 3));  // 8
 - Nie powtarzany w innym miejscu
 - Alternatywa do lambdy
 
+Metody anonimowe są starszą składnią, ale nadal pozwalają użyć `return`,
+instrukcji i `ref`/`out` zgodnie z kontraktem delegaty. Dla nowego kodu lambda
+jest zwykle krótsza; nazwanej metody użyj, gdy logika jest dłuższa, powtarzalna
+albo wymaga dokumentacji i testów pod własną nazwą.
+
 ---
 
 ## ⚡ Wyrażenia Lambda (Nowoczesna Składnia)
@@ -51,6 +61,9 @@ Console.WriteLine(calc(5, 3));  // 8
 // Jeden parametr (nawiasy opcjonalne)
 x => x * 2;
 (x) => x * 2;  // Identyczne
+
+// Jawne typy parametrów są przydatne, gdy kompilator nie może ich wywnioskować
+(int x, int y) => x + y;
 ```
 
 ### Przykłady
@@ -90,6 +103,27 @@ Console.WriteLine(multiply(5));  // 50
 multiplier = 20;
 Console.WriteLine(multiply(5));  // 100 (używa nowej wartości!)
 ```
+
+Lambda przechwytuje zmienną, nie kopię jej bieżącej wartości. Zmienna lokalna
+zostaje utrzymana tak długo, jak długo korzysta z niej delegata. To wygodne,
+ale może powodować nieoczekiwane wyniki przy zmiennych zmienianych w pętli lub
+przez wiele wątków:
+
+```csharp
+var actions = new List<Action>();
+for (int i = 0; i < 3; i++)
+{
+    int copy = i; // osobna zmienna dla każdej iteracji
+    actions.Add(() => Console.WriteLine(copy));
+}
+
+foreach (var action in actions)
+    action(); // 0, 1, 2
+```
+
+Jeśli lambda nie powinna niczego przechwytywać, można użyć `static` lambda:
+`Func<int, int> doubleValue = static value => value * 2;`. Kompilator
+zasygnalizuje wtedy próbę użycia lokalnej zmiennej spoza parametrów.
 
 ---
 
@@ -135,6 +169,24 @@ foreach (var group in grouped)
 }
 ```
 
+Operatory LINQ przyjmują delegaty i zwykle wykonują lambdy podczas iteracji
+wyniku. To łączy ten temat z
+[wprowadzeniem do LINQ w module 08](../../08-kolecje_generyczne/_06_linq_introduction/README.md).
+
+### Delegata a drzewo wyrażeń
+
+```csharp
+using System.Linq.Expressions;
+
+Func<int, bool> executable = value => value > 10;
+Expression<Func<int, bool>> description = value => value > 10;
+```
+
+`executable` można wywołać bezpośrednio. `description` przechowuje strukturę
+opisującą operację; provider, np. ORM, może ją przeanalizować i przetłumaczyć
+na inny język. Drzewo wyrażeń nie oznacza automatycznie szybszego wykonania
+oraz nie każda metoda C# daje się przetłumaczyć przez każdy provider.
+
 ---
 
 ## 🎬 Real-World Patterns
@@ -177,6 +229,23 @@ var isValidUser = (User u) =>
     !u.IsBlocked;
 ```
 
+### Lambda asynchroniczna
+
+```csharp
+Func<int, Task<string>> loadAsync = async id =>
+{
+    await Task.Delay(10);
+    return $"Item {id}";
+};
+
+string item = await loadAsync(1);
+```
+
+Dla callbacku asynchronicznego preferuj `Func<Task>` lub
+`Func<T, Task>`, aby wywołujący mógł oczekiwać zakończenia i obsłużyć wyjątek.
+`async void` jest uzasadnione głównie dla handlerów zdarzeń wymaganych przez
+sygnaturę `void`; poza tym utrudnia obsługę błędów i testowanie.
+
 ---
 
 ## 📊 Porównanie: Lambda vs Anonymous vs Named
@@ -199,7 +268,7 @@ Notify n2 = delegate(string msg) {
 // 3. Lambda (najnowoczesniej)
 Notify n3 = msg => Console.WriteLine($"[LOG] {msg}");
 
-// Wszystkie identyczne!
+// Wszystkie wykonują równoważne zachowanie w tym przykładzie
 n1("test");
 n2("test");
 n3("test");
@@ -211,6 +280,17 @@ n3("test");
 
 - [Lambda Expressions - Microsoft Docs](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/lambda-expressions)
 - [Anonymous Methods - Microsoft Docs](https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/delegates-and-lambdas)
+
+---
+
+## 🔗 Powiązane tematy
+
+- [Predefiniowane delegaty](../_03_predefined_generic_delegates/README.md)
+  pokazują praktyczne typy docelowe lambda.
+- [Wprowadzenie do LINQ w module 08](../../08-kolecje_generyczne/_06_linq_introduction/README.md)
+  pokazuje te lambdy w operatorach `Where`, `Select` i `OrderBy`.
+- Handler zdarzenia jest szczególnym miejscem, w którym lambda może mieć
+  kontrakt `void`; zasady zdarzeń omawia [temat 5](../_05_events_fundamentals/README.md).
 
 ---
 

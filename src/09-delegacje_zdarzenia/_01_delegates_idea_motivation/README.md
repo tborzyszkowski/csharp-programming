@@ -15,6 +15,12 @@ W tym temacie poznasz **WHY** delegacje istnieją - zrozumiesz ideę stojącą z
 
 ## 📖 Wprowadzenie: Czym są Delegacje?
 
+Delegata jest **typem**, tak jak `int` albo interfejs. Jej deklaracja opisuje
+sygnaturę: typ zwracany, liczbę parametrów i ich typy. Zmienna delegaty może
+następnie wskazywać metodę pasującą do tej sygnatury. Dzięki temu metoda
+przyjmująca delegatę nie musi znać klasy, z której pochodzi przekazane
+zachowanie.
+
 ### Problem: Jak Przekazać Logikę do Funkcji?
 
 Wyobraź sobie, że masz funkcję, która powinna **wykonać coś na liście liczb**. Ale co dokładnie? Może:
@@ -51,7 +57,8 @@ public void PrintEvenNumbers(int[] numbers)
 }
 ```
 
-**Problem:** Duża powtarzalność kodu! ❌
+**Problem:** Duża powtarzalność kodu i brak jednego miejsca, które definiuje
+przebieg przetwarzania. ❌
 
 ### Rozwiązanie z Delegacjami (Elastyczne Podejście)
 
@@ -62,8 +69,10 @@ public delegate void NumberAction(int number);
 // Jedna funkcja, którą przejawiamy logikę jako delegację
 public void ProcessNumbers(int[] numbers, NumberAction action)
 {
+    ArgumentNullException.ThrowIfNull(action);
+
     foreach (var n in numbers)
-        action(n);  // Wykonujemy przekazoną logikę
+        action(n);  // Wykonujemy przekazaną logikę
 }
 
 // Teraz możemy użyć tej samej funkcji z różnymi zachowaniami
@@ -75,11 +84,17 @@ ProcessNumbers(data, n => {                                // Custom logic
 });
 ```
 
-**Przewaga:** Jeden kod, wiele zachowań! ✅
+**Przewaga:** Jeden kod definiuje przebieg, a delegata dostarcza zachowanie,
+które ma zostać wykonane dla każdego elementu. ✅
+
+Delegata nie „wstrzykuje” automatycznie całej klasy ani zależności. Przekazuje
+konkretne zachowanie zgodne z sygnaturą. Gdy potrzebny jest większy kontrakt
+z kilkoma operacjami lub stanem, rozważ interfejs albo klasę abstrakcyjną -
+zobacz [moduł 07](../../07-interfejsy_abstrakcje/README.md).
 
 ---
 
-## 🔗 Delegacje jako "Type-Safe Function Pointers"
+## 🔗 Delegaty jako bezpieczne referencje do metod
 
 ### Czym są Function Pointers?
 
@@ -93,18 +108,21 @@ int result = operation(5, 3);        // Wywołaj przez wskaźnik
 
 **Problem w C:** Brak bezpieczeństwa typów! 😟
 
-### Delegacje - "Function Pointers" z Type Safety
+### Delegaty a wskaźniki funkcji
 
-Delegacje w C# to to samo co wskaźniki do funkcji, ale **z pełnym typem bezpieczeństwa**:
+Delegata pełni podobną rolę jak wskaźnik do funkcji, ale jest zarządzanym
+obiektem CLR, a nie adresem pamięci. Przechowuje metodę do wywołania i - dla
+metody instancji - referencję do obiektu docelowego. CLR kontroluje typy oraz
+życie obiektu:
 
 ```csharp
-// C# - delegacja (type-safe function pointer)
+// C# - delegata o sprawdzonej sygnaturze
 public delegate int BinaryOperation(int a, int b);
 
 BinaryOperation operation = (x, y) => x + y;  // Type-checked
 int result = operation(5, 3);                 // Sprawdzony typ
 
-// Compiler błąd - parametry się nie zgadzają!
+// Błąd kompilacji - parametry się nie zgadzają!
 // BinaryOperation wrong = n => Console.WriteLine(n);  // ❌ ERROR!
 ```
 
@@ -112,7 +130,7 @@ int result = operation(5, 3);                 // Sprawdzony typ
 
 ## 📚 Koncepty: Late Binding
 
-### Co to Jest Late Binding?
+### Co to jest wiązanie przez delegatę?
 
 **Early Binding** (tradycyjnie):
 ```csharp
@@ -126,11 +144,11 @@ Calculator calc = new Calculator();
 int result = calc.Add(5, 3);  // ZNAMY metodę na etapie kompilacji
 ```
 
-**Late Binding** (z delegacjami):
+**Wybór zachowania przez delegatę**:
 ```csharp
 public delegate int Operation(int a, int b);
 
-Operation myOperation = (x, y) => x + y;  // Funkcja wybrana w RUNTIME!
+Operation myOperation = (x, y) => x + y;  // Delegata wskazuje wybrane zachowanie
 
 // Operacja mogła być wybrana na podstawie danych z użytkownika
 if (userWantsAdd)
@@ -138,16 +156,30 @@ if (userWantsAdd)
 else
     myOperation = (x, y) => x * y;
 
-int result = myOperation(5, 3);  // Który będzie wykonany? Zależy od runtime!
+int result = myOperation(5, 3);  // Wywołanie nastąpi przez aktualną delegatę
 ```
+
+Sygnatura wywołania jest znana kompilatorowi, ale konkretna metoda wskazywana
+przez obiekt delegaty może zostać wybrana w czasie działania. To inny
+mechanizm niż `virtual`/`override`: tam runtime wybiera implementację według
+rzeczywistego typu obiektu, a tutaj kod jawnie przekazuje lub zmienia
+delegatę. Różnicę polimorfizmu klas i interfejsów opisują
+[moduł 06](../../06-polimorfizm/README.md) i
+[moduł 07](../../07-interfejsy_abstrakcje/README.md).
 
 ### Kiedy Potrzebujemy Late Binding?
 
 1. **Strategy Pattern** - wybranie algorytmu w runtime
 2. **Observer Pattern** - powiadomienia dla wielu obserwatorów
 3. **Event Handling** - reagowanie na działania użytkownika
-4. **Dependency Injection** - wstrzykiwanie logiki biznesowej
-5. **Asynchroniczne Operacje** - callback po ukończeniu operacji
+4. **Wstrzykiwanie zachowania** - mała strategia lub callback
+5. **Operacje asynchroniczne** - powiadomienie po ukończeniu operacji
+
+Delegata może być dobrą zależnością, gdy klient potrzebuje jednej operacji,
+np. `Func<Order, bool>`. Jeśli potrzebuje kilku powiązanych operacji i chce
+zależność testować jako komponent, interfejs wstrzykiwany przez konstruktor
+bywa czytelniejszy. To nawiązanie do DI i DIP z
+[tematu 4 modułu 07](../../07-interfejsy_abstrakcje/_04_interfaces_intro/README.md).
 
 ---
 
@@ -162,16 +194,18 @@ public class DataProcessor
     
     // Różne strategie przetwarzania
     public static void PrintAll(int[] data)
-        => data.ForEach(n => Console.WriteLine(n));
+        => Array.ForEach(data, n => Console.WriteLine(n));
     
     public static void PrintEven(int[] data)
-        => data.Where(n => n % 2 == 0)
-               .ForEach(n => Console.WriteLine(n));
+    {
+        foreach (var n in data.Where(n => n % 2 == 0))
+            Console.WriteLine(n);
+    }
     
     public static void PrintSum(int[] data)
         => Console.WriteLine($"Sum: {data.Sum()}");
     
-    // Procesator akceptuje strategię
+    // Procesor akceptuje strategię
     public void Process(int[] data, ProcessingStrategy strategy)
     {
         Console.WriteLine("Processing with selected strategy...");
@@ -193,7 +227,7 @@ processor.Process(numbers, DataProcessor.PrintSum);    // Suma
 ```
 ┌─────────────────────────────────────────────────┐
 │  Delegacja = "Type-Safe Reference to Method"    │
-│  Przechowuje: Obiekt + Metoda                   │
+│  Przechowuje: metodę + (opcjonalnie) obiekt     │
 └─────────────────────────────────────────────────┘
         ↓
     ┌───────────┐
@@ -210,7 +244,7 @@ processor.Process(numbers, DataProcessor.PrintSum);    // Suma
         ↓
     ┌────────────────┐
     │ Wywoła metodę  │
-    │ w runtime      │  ← Late Binding
+    │ przez delegatę │  ← wybrane zachowanie
     └────────────────┘
 ```
 
@@ -250,7 +284,7 @@ public class SumProcessor : NumberProcessor
 new PrintProcessor().ProcessAll(numbers);
 ```
 
-**Problemy:** 😞
+**Koszty tego podejścia:** 😞
 - Wiele klas
 - Złożona hierarchia
 - Hard to maintain
@@ -271,7 +305,7 @@ ProcessNumbers(numbers, n => Console.WriteLine(n));
 ProcessNumbers(numbers, n => sum += n);
 ```
 
-**Zalety:** ✨
+**Zalety delegaty:** ✨
 - Mniej kodu
 - Bardziej elastyczne
 - Łatwiejsze do testowania
@@ -322,7 +356,7 @@ public class FileDownloader
     
     public void Download(string url, DownloadCompleted onComplete)
     {
-        // Symulacja pobierania
+        // Symulacja pobierania (metoda nadal blokuje bieżący wątek)
         Thread.Sleep(1000);
         string data = $"Content from {url}";
         
@@ -341,15 +375,21 @@ downloader.Download("http://example.com", result =>
 
 ---
 
-## 🚀 Podsumowanie: Dlaczego Delegacje?
+W prawdziwym kodzie asynchronicznym lepszy kontrakt to często
+`Task<string> DownloadAsync(string url)`, a nie callback z `Thread.Sleep`.
+Callback nadal bywa przydatny w API opartym na zdarzeniach lub gdy biblioteka
+ma taki kontrakt, ale `Task` pozwala naturalnie propagować wynik, wyjątek i
+anulowanie.
+
+## 🚀 Podsumowanie: Dlaczego Delegaty?
 
 | Aspekt | Bez Delegacji | Z Delegacjami |
 |--------|---------------|---------------|
 | **Elastyczność** | Niski | Wysoki ✅ |
 | **Ilość Kodu** | Duża | Mała ✅ |
-| **Type Safety** | Zł | Doskonały ✅ |
+| **Type Safety** | Zależne od implementacji | Sprawdzane przez kompilator ✅ |
 | **Łatwość Testów** | Trudna | Łatwa ✅ |
-| **Curvy** | Proste | Potwornie? |
+| **Zależność od kodu klienta** | Często sztywna | Zachowanie można przekazać |
 
 ---
 
@@ -362,6 +402,17 @@ downloader.Download("http://example.com", result =>
 ### Artykuły
 - [Understanding Delegates in C#](https://www.tutorialsteacher.com/csharp/csharp-delegates)
 - [Delegates and Events in .NET](https://www.codeproject.com/Articles/11155/Delegates-and-Events-in-NET)
+
+---
+
+## 🔗 Powiązane tematy
+
+- [Definicja i składnia delegat](../_02_delegates_definition/README.md) - jak
+  deklarować własny typ, wywoływać go i łączyć delegaty.
+- [Action, Func i Predicate](../_03_predefined_generic_delegates/README.md) -
+  gotowe typy delegat używane w bibliotekach .NET i LINQ.
+- [Strategia przez klasy i polimorfizm](../../06-polimorfizm/README.md) -
+  alternatywa, gdy zachowanie wymaga stanu lub większego kontraktu.
 
 ---
 

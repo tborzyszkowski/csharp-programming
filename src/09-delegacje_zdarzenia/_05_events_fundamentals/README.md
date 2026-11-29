@@ -4,14 +4,25 @@
 
 Nauczysz się standardowego wzorca zdarzeń w .NET i jak zdarzenia różnią się od delegacji.
 
+Zdarzenie modeluje komunikat typu „coś się wydarzyło”, a nie polecenie
+„wykonaj tę funkcję”. Publisher nie powinien zakładać, ilu subskrybentów
+istnieje ani znać ich klas. Subskrybent dobrowolnie rejestruje handler i
+powinien odłączyć go, gdy przestaje obserwować publishera.
+
 ---
 
 ## 📖 Co To Jest Zdarzenie?
 
 **Zdarzenie** to wrapper wokół delegacji, który:
 - Pozwala **innym** rejestrować handlery
-- Zapobiega **zmianom** listy handlerow z zewnątrz
+- Zapobiega **zmianom** listy handlerów z zewnątrz
 - Przestrzega .NET standardów EventHandler
+
+Technicznie `event` używa delegaty jako magazynu handlerów, ale ogranicza
+operacje dostępne przez referencję zewnętrzną. Kod spoza klasy nie może
+wywołać zdarzenia, przypisać mu nowej delegaty ani wyczyścić wszystkich
+subskrypcji. Tylko typ deklarujący zdarzenie (lub specjalne accessors) może
+je wywołać.
 
 ### Podstawowa Składnia
 
@@ -20,15 +31,15 @@ Nauczysz się standardowego wzorca zdarzeń w .NET i jak zdarzenia różnią si�
 public delegate void EventOccurred(string message);
 
 // Zdarzenie - klucz "event"
-public event EventOccurred? OnSomethingHappened;
+public event EventOccurred? SomethingHappened;
 
 // Wywoływanie
-OnSomethingHappened?.Invoke("Something happened!");
+SomethingHappened?.Invoke("Something happened!");
 
 // Rejestracja handlera (z zewnątrz klasy)
-obj.OnSomethingHappened += handler;  // ✅ OK
-obj.OnSomethingHappened -= handler;  // ✅ OK
-obj.OnSomethingHappened = handler;   // ❌ BŁĄD - nie można przypisać!
+obj.SomethingHappened += handler;  // ✅ OK
+obj.SomethingHappened -= handler;  // ✅ OK
+obj.SomethingHappened = handler;   // ❌ BŁĄD - nie można przypisać!
 ```
 
 ---
@@ -38,18 +49,17 @@ obj.OnSomethingHappened = handler;   // ❌ BŁĄD - nie można przypisać!
 ### EventArgs - Informacje o Zdarzeniu
 
 ```csharp
-// Standardowy wzorzec
-public delegate void EventHandler(object? sender, EventArgs e);
+// EventHandler i EventHandler<TEventArgs> są predefiniowane w .NET
 
 // EventArgs zawiera dane o zdarzeniu
 public class ClickedEventArgs : EventArgs
 {
-    public DateTime Timestamp { get; set; }
-    public int ClickCount { get; set; }
+    public DateTime Timestamp { get; init; }
+    public int ClickCount { get; init; }
 }
 
 // Zdarzenie
-public event EventHandler? OnClicked;
+public event EventHandler<ClickedEventArgs>? Clicked;
 
 // Wywoływanie
 void RaiseClickEvent(int clickCount)
@@ -60,16 +70,30 @@ void RaiseClickEvent(int clickCount)
         ClickCount = clickCount
     };
     
-    OnClicked?.Invoke(this, args);
+    Clicked?.Invoke(this, args);
 }
 
 // Rejestracja handlera
-button.OnClicked += (sender, e) =>
+button.Clicked += (sender, e) =>
 {
     if (e is ClickedEventArgs args)
         Console.WriteLine($"Clicked {args.ClickCount} times at {args.Timestamp}");
 };
 ```
+
+W standardowym wzorcu event ma nazwę w czasie teraźniejszym lub opisującą
+zdarzenie, np. `Clicked`, `DataReceived`, `PropertyChanged`. Metoda, która
+je wywołuje, często ma nazwę `OnClicked` i może być `protected virtual`, aby
+klasa pochodna mogła zmienić sposób publikowania:
+
+```csharp
+protected virtual void OnClicked(ClickedEventArgs e)
+    => Clicked?.Invoke(this, e);
+```
+
+Własne `EventArgs` powinny przenosić dane zdarzenia, a nie zależności do
+subskrybenta. Dla zdarzeń o prostym payloadzie można użyć
+`EventHandler<TEventArgs>`; `EventArgs.Empty` oznacza brak dodatkowych danych.
 
 ---
 
@@ -157,6 +181,11 @@ publisher.OnEvent -= sub.Handle;
 sub = null;  // Teraz może być garbage collected
 ```
 
+Problem występuje wtedy, gdy publisher żyje dłużej niż subscriber, np. globalny
+serwis, timer albo singleton obserwowany przez krótkotrwały komponent UI.
+Publisher przechowuje delegatę, a delegata przechowuje obiekt docelowy metody
+instancji. Samo ustawienie lokalnej zmiennej na `null` nie wystarczy.
+
 ---
 
 ## 🎬 Praktyczne Przykłady
@@ -224,6 +253,12 @@ client.OnDataReceived += (s, e) =>
 client.SimulateDataReceival("Hello");
 ```
 
+Handlery są wywoływane synchronicznie w wątku, który wywołał
+`SimulateDataReceival`. Jeśli handler wykona długą pracę, opóźni publishera.
+Dla pracy asynchronicznej trzeba jawnie zaprojektować kontrakt
+`Func<Task>`/metodę zwracającą `Task`; zwykły `event EventHandler` nie czeka na
+`async void` handler i utrudnia obsługę jego wyjątków.
+
 ---
 
 ## 📊 Zdarzenia vs Delegacje
@@ -236,12 +271,29 @@ client.SimulateDataReceival("Hello");
 | **Wielokrotne subscribe** | Multicast | Event += |
 | **Reset z poza klasy** | Możliwe | Niemożliwe |
 
+Delegata może być publicznym callbackiem jednokierunkowej operacji, gdzie
+wywołujący przekazuje zachowanie i zwykle oczekuje zakończenia lub wyniku.
+Zdarzenie jest lepsze dla broadcastu: publisher zachowuje kontrolę nad
+wywołaniem, a wielu niezależnych obserwatorów może się podłączyć. Szczegółowe
+kryteria wyboru są w [temacie 7](../_07_delegates_vs_events/README.md).
+
 ---
 
 ## 🔗 Referencje
 
 - [Events - Microsoft Docs](https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/events/)
 - [EventHandler Pattern](https://learn.microsoft.com/en-us/dotnet/fundamentals/events/how-to-subscribe-to-and-unsubscribe-from-events)
+
+---
+
+## 🔗 Powiązane tematy
+
+- [Definicja delegat](../_02_delegates_definition/README.md) wyjaśnia
+  multicast i `Invoke`, które są mechanizmem technicznym pod `event`.
+- [Wzorce pracy ze zdarzeniami](../_06_events_patterns/README.md) rozwijają
+  odsubskrybowanie, Event Bus i asynchroniczne handlery.
+- [Delegata czy zdarzenie?](../_07_delegates_vs_events/README.md) pomaga dobrać
+  publiczny kontrakt API.
 
 ---
 

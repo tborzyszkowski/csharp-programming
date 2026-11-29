@@ -1,8 +1,25 @@
-# 09 - Delegacje i Zdarzenia w C#
+# MODUŁ 09: Delegacje i Zdarzenia w C#
 
 ## 📚 Przegląd Modułu
 
-Delegacje i zdarzenia to fundamentalne mechanizmy w C# umożliwiające pisanie elastycznego, słabo sprzężonego kodu. W tym module nauczysz się, jak implementować zaawansowane wzorce programowania z wykorzystaniem delegacji i zdarzeń.
+Delegata jest typem opisującym **sygnaturę wywoływanej metody**. Obiekt
+delegaty może przechować jedną metodę albo listę metod i pozwala przekazać
+zachowanie jako argument. Zdarzenie jest kontrolowanym punktem powiadamiania:
+klasa, która jest właścicielem zdarzenia, może je wywołać, a zewnętrzni
+subskrybenci mogą tylko dołączyć lub odłączyć swoje handlery.
+
+Te mechanizmy są spokrewnione, ale nie są wymienne:
+
+| Potrzeba | Właściwy mechanizm | Kto uruchamia kod? |
+|---|---|---|
+| Przekazać algorytm, filtr, comparator lub callback | Delegata (`Action`, `Func`, własny typ) | Kod przyjmujący delegatę |
+| Powiadomić nieznaną liczbę obserwatorów o fakcie | `event` | Publisher/właściciel zdarzenia |
+| Odpowiedzieć na operację i zwrócić wynik/błąd | zwykła metoda, `Task` lub delegata callback | Kod wywołujący operację |
+
+Delegata nie jest bezpośrednim odpowiednikiem surowego wskaźnika funkcji z C:
+jest obiektem zarządzanym przez CLR, ma określoną sygnaturę, może wskazywać
+metodę instancji (i przechowywać jej obiekt docelowy), a delegata multicast
+może zawierać wiele wywołań.
 
 ### 🎯 Cele Nauczania
 
@@ -14,6 +31,18 @@ Delegacje i zdarzenia to fundamentalne mechanizmy w C# umożliwiające pisanie e
 - Zrozumieć standardowy wzorzec zdarzeń w .NET
 - Nauczyć się wybierać między delegacjami a zdarzeniami
 - Implementować event-driven architecture
+
+### 🔗 Powiązania z wcześniejszymi modułami
+
+- Interfejsy i DI z [modułu 07](../07-interfejsy_abstrakcje/README.md) uczą
+  zależności od kontraktu. Delegata przekazuje pojedyncze zachowanie, a event
+  pozwala publisherowi powiadamiać subskrybentów bez znajomości ich klas.
+- `IEnumerable<T>` i LINQ z [modułu 08](../08-kolecje_generyczne/README.md)
+  intensywnie korzystają z `Func<T, TResult>` i `Action<T>`. Temat 3 pokazuje,
+  jak te same typy delegat używa się samodzielnie.
+- Asynchroniczne callbacki i zdarzenia warto porównać z `Task` oraz
+  `async`/`await` z [modułu 11](../11-async/README.md). Zwykłe zdarzenie nie
+  staje się asynchroniczne tylko dlatego, że handler zawiera `async`.
 
 ---
 
@@ -112,6 +141,15 @@ graph LR
     style H fill:#f1f8e9
 ```
 
+### Jak czytać tę ścieżkę?
+
+Tematy 1–4 uczą **przekazywania zachowania**: najpierw motywacji i sygnatury,
+potem gotowych typów delegat, a na końcu zwięzłej składni lambda i domknięć.
+Tematy 5–6 uczą **powiadamiania o zdarzeniach** oraz cyklu życia subskrypcji.
+Temat 7 porządkuje wybór mechanizmu, a temat 8 pokazuje, jak z tych elementów
+zbudować synchroniczny, procesowy event bus. Nie jest on jeszcze brokerem
+rozproszonym: nie zapewnia trwałości, retry ani komunikacji między procesami.
+
 ---
 
 ## 🎓 Tematy Główne
@@ -174,7 +212,7 @@ graph LR
 ## ⚙️ Wymagania Techniczne
 
 - **.NET SDK:** 9.0 lub nowszy
-- **C# Version:** 12 (latest)
+- **C# Version:** latest dla .NET 9 (C# 13)
 - **IDE:** Visual Studio Code + C# extension lub Visual Studio
 - **XUnit:** Dla testów (zainstalowany via NuGet)
 
@@ -185,6 +223,10 @@ graph LR
 - ✅ **C# 10** - Global usings, file-scoped types
 - ✅ **C# 11** - Required members, raw string literals
 - ✅ **C# 12** - Collection expressions, primary constructors
+
+W module dominują funkcje dostępne wcześniej niż C# 13. Wersja kompilatora
+wpływa głównie na składnię pomocniczą; sama koncepcja delegat i zdarzeń nie
+zależy od najnowszej wersji języka.
 
 ---
 
@@ -260,6 +302,21 @@ dotnet test
 | Diagramy Mermaid | 15+ |
 | Zadania dla studentów | 40+ |
 | Przykłady kodu | 80+ |
+
+## 🧭 Nawigacja
+
+| Przejdź do | Link |
+|---|---|
+| Temat 1 | [_01_delegates_idea_motivation](_01_delegates_idea_motivation/README.md) |
+| Temat 2 | [_02_delegates_definition](_02_delegates_definition/README.md) |
+| Temat 3 | [_03_predefined_generic_delegates](_03_predefined_generic_delegates/README.md) |
+| Temat 4 | [_04_lambda_anonymous](_04_lambda_anonymous/README.md) |
+| Temat 5 | [_05_events_fundamentals](_05_events_fundamentals/README.md) |
+| Temat 6 | [_06_events_patterns](_06_events_patterns/README.md) |
+| Temat 7 | [_07_delegates_vs_events](_07_delegates_vs_events/README.md) |
+| Temat 8 | [_08_event_driven_architecture](_08_event_driven_architecture/README.md) |
+| Poprzedni moduł | [08-kolecje_generyczne](../08-kolecje_generyczne/README.md) |
+| Następny moduł | [10-przeciążenie_operatorów](../10-przeciazenie_operatorow/README.md) |
 
 ---
 
