@@ -2,7 +2,11 @@
 
 ## Wprowadzenie
 
-Asynchroniczna obsługa I/O (Input/Output): pliki, sieć, baza danych. I/O jest naturalnym kandydatem do async - thread nie czeka na dane, pracuje nad innymi zadaniami.
+Asynchroniczna obsługa I/O (Input/Output) obejmuje pliki, sieć i bazy danych.
+Podczas oczekiwania na urządzenie lub zdalny serwer operacja może zwolnić
+wątek, dzięki czemu aplikacja obsłuży inne żądania. Async nie zmniejsza
+koniecznie czasu jednego żądania - poprawia wykorzystanie zasobów i
+skalowalność.
 
 ---
 
@@ -11,7 +15,7 @@ Asynchroniczna obsługa I/O (Input/Output): pliki, sieć, baza danych. I/O jest 
 **Synchronicznie (❌ zły):**
 ```csharp
 var data = File.ReadAllText("file.txt");  // BLOKUJE thread!
-var response = client.GetStringAsync(url).Result;  // DEADLOCK!
+var response = client.GetStringAsync(url).Result;  // blokuje; na UI może deadlock
 ```
 
 **Asynchronicznie (✅ dobrze):**
@@ -46,21 +50,34 @@ private readonly HttpClient _client = new();
 
 public async Task<string> FetchDataAsync(string url)
 {
-    var response = await _client.GetAsync(url);
+    using var response = await _client.GetAsync(url);
+    response.EnsureSuccessStatusCode();
     return await response.Content.ReadAsStringAsync();
 }
 ```
 
+`HttpClient` powinien mieć kontrolowany, długi cykl życia (np. `IHttpClientFactory`
+albo współdzielona instancja), a nie być tworzony dla każdego żądania.
+Przekazuj `CancellationToken`, ustawiaj timeout i sprawdzaj status HTTP;
+`GetAsync` nie traktuje odpowiedzi 404/500 jako wyjątku bez
+`EnsureSuccessStatusCode`.
+
 ### Multiple I/O Operations (Concurrent)
 
 ```csharp
-public async Task FetchMultipleAsync(params string[] urls)
+public async Task<string[]> FetchMultipleAsync(params string[] urls)
 {
     var tasks = urls.Select(url => _client.GetStringAsync(url)).ToList();
     var results = await Task.WhenAll(tasks);
     return results;
 }
 ```
+
+To przykład bez limitu współbieżności. Przy dużej liczbie adresów użyj
+`SemaphoreSlim`, bounded Channel albo biblioteki, która ogranicza liczbę
+jednoczesnych żądań. `WhenAll` kończy się błędem, gdy operacja się nie uda;
+jeśli chcesz częściowe wyniki, zaprojektuj jawny typ wyniku zamiast połykać
+wyjątki.
 
 ---
 
@@ -70,6 +87,13 @@ public async Task FetchMultipleAsync(params string[] urls)
 ✅ **Lepsze resource utilization** - mniej threadów potrzebnych  
 ✅ **Lepsza skalabilność** - można obsłużyć więcej równoczesnych operacji  
 ✅ **Responsywna aplikacja** - UI nie "zamraza się"  
+
+### Pliki i streaming
+
+`ReadAllTextAsync` jest wygodne dla małych/średnich plików, ale ładuje całość
+do pamięci. Dla dużych danych użyj `FileStream` i czytaj fragmentami. Podobnie
+`ReadAsStreamAsync` pozwala rozpocząć przetwarzanie przed pobraniem całej
+odpowiedzi; pamiętaj o `using`/`await using`, aby zwolnić response i stream.
 
 ---
 

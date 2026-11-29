@@ -2,7 +2,10 @@
 
 ## Wprowadzenie
 
-Programowanie asynchroniczne w C# pozwala na wykonywanie operacji bez blokowania głównego threada. Zamiast czekać, główny thread może pracować nad innymi zadaniami.
+Programowanie asynchroniczne w C# pozwala reprezentować operacje, podczas
+których kod nie musi blokować bieżącego wątku. Największą korzyść daje przy
+oczekiwaniu na I/O; nie oznacza, że każda metoda wykona się szybciej ani że
+automatycznie powstanie nowy wątek.
 
 ---
 
@@ -29,9 +32,12 @@ public async Task<int> GetNumberAsync()
 ```
 
 **Zasady TAP:**
-- Metody asynchroniczne zwracają `Task` lub `Task<T>`
-- Konwencja: suffix `-Async` (`GetDataAsync`, `DoWorkAsync`)
-- Muszą zawierać co najmniej jedno `await`
+- Publiczne metody asynchroniczne zwykle zwracają `Task`, `Task<T>`, a w
+  odpowiednich hot pathach `ValueTask`/`ValueTask<T>`.
+- Konwencja: suffix `Async` (`GetDataAsync`, `DoWorkAsync`).
+- `async` pozwala używać `await`, ale metoda może nie mieć `await`; wtedy
+  kompilator ostrzega, że wykonanie jest synchroniczne.
+- `async void` stosuj głównie dla handlerów zdarzeń.
 
 ---
 
@@ -52,18 +58,22 @@ int result = await taskWithResult;
 int result = await GetNumberAsync();
 ```
 
-**Stany Task'a:**
-- `Created` - nowy, nie uruchomiony
-- `Running` - aktualnie wykonywany
-- `Completed` - zakończony sukcesem
-- `Faulted` - rzucił exception
-- `Canceled` - został anulowany
+**Wynik Taska może być:**
+- zakończony sukcesem (`RanToCompletion`);
+- zakończony wyjątkiem (`Faulted`);
+- anulowany (`Canceled`).
+
+`TaskStatus.Created` dotyczy ręcznie utworzonego `new Task(...)` i nie jest
+typowym stanem tasków zwracanych przez metody TAP. Nie twórz tasków przez
+`new Task` bez wyraźnego powodu - używaj metod, które od razu rozpoczynają
+operację albo zwracają już istniejący task.
 
 ---
 
 ### 3. Async i Await Keywords
 
-**`async`** - Oznacza, że funkcja może zawierać `await`:
+**`async`** - Oznacza, że metoda może zawierać `await` i zwraca asynchroniczny
+kontrakt:
 
 ```csharp
 // Bez async - zwykła synchroniczna funkcja
@@ -77,16 +87,22 @@ public async Task DoWorkAsync()
 }
 ```
 
-**`await`** - Czeka na Task bez blokowania threada:
+**`await`** - Rejestruje continuation i oddaje sterowanie, jeśli task nie jest
+jeszcze ukończony:
 
 ```csharp
 // ❌ Blokuje thread (synchronicznie czeka)
 int result = GetNumberAsync().Result;
 Thread.Sleep(1000);
 
-// ✅ Nie blokuje thread (asynchronicznie czeka)
+// ✅ Nie blokuje bieżącego thread (asynchronicznie czeka)
 int result = await GetNumberAsync();
 ```
+
+Jeśli task jest już ukończony, `await` może kontynuować synchronicznie. Jeśli
+nie jest, metoda zwraca kontrolę do wywołującego, a kod po `await` wykona się
+później. Na UI continuation zwykle wraca do kontekstu UI; w bibliotece można
+użyć `ConfigureAwait(false)`, jeśli powrót do tego kontekstu nie jest potrzebny.
 
 ---
 
@@ -97,7 +113,7 @@ async Task Example()
 {
     Console.WriteLine("1. Start"); // Uruchamia się synchronicznie
     
-    var data = await GetDataAsync(); // Thread zostaje zwolniony tutaj
+    var data = await GetDataAsync(); // bieżący thread może zostać zwolniony
     
     Console.WriteLine("2. Data: " + data); // Uruchamia się gdy Task się skończy
 }
@@ -105,7 +121,7 @@ async Task Example()
 
 **Co się dzieje:**
 1. Kod uruchamia się synchronicznie aż do `await`
-2. Na `await`: thread jest zwolniony (może robić inne rzeczy)
+2. Na `await`: bieżący thread może zostać zwolniony (może robić inne rzeczy)
 3. Gdy Task się skończy: continuation (reszta kodu) wykonuje się
 
 ---
@@ -123,6 +139,16 @@ var task3 = GetDataAsync();
 await Task.WhenAll(task1, task2, task3);
 ```
 
+Wariant generyczny zwraca tablicę wyników:
+
+```csharp
+int[] values = await Task.WhenAll(GetNumberAsync(), GetNumberAsync());
+```
+
+Jeśli kilka tasków zakończy się błędem, `WhenAll` kończy się błędem, ale
+wszystkie taski nadal warto sprawdzić, jeśli potrzebujesz pełnej diagnostyki.
+Anulowanie jednego z nich może spowodować status anulowania całego `WhenAll`.
+
 **Task.WhenAny** - czeka aż JEDEN task się skończy:
 
 ```csharp
@@ -132,6 +158,10 @@ var task2 = DownloadAsync("url2");
 // Czeka na pierwszy
 var firstCompleted = await Task.WhenAny(task1, task2);
 ```
+
+`WhenAny` zwraca `Task<Task>` - po otrzymaniu zwycięzcy wykonaj
+`await firstCompleted`, zamiast czytać `.Result`. Pozostałe taski nie są
+automatycznie anulowane.
 
 ---
 
@@ -160,16 +190,22 @@ async Task SafeDoWorkAsync()
 ### 7. Fire-and-Forget (UNIKAJ!)
 
 ```csharp
-// ❌ ZRÓB NIE: Fire-and-forget (gubimy exception!)
+// ❌ Fire-and-forget bez właściciela: wyjątek i zakończenie mogą zostać zgubione
 _ = DoWorkAsync();
 
-// ✅ DOBRZE: Przynajmniej obsługuj exception
-_ = DoWorkAsync().ContinueWith(t => 
+// ✅ Jeśli naprawdę musi być fire-and-forget, jawnie obsłuż wynik i wyjątek
+_ = DoWorkAsync().ContinueWith(t =>
 {
     if (t.IsFaulted)
-        Console.WriteLine($"Error: {t.Exception}");
+        Console.WriteLine($"Error: {t.Exception?.GetBaseException().Message}");
 });
 ```
+
+Lepszym rozwiązaniem jest zwykle przekazanie taska do właściciela cyklu życia
+i wykonanie `await`. `ContinueWith` ma złożone reguły filtrów i schedulerów;
+nie zastępuje zwykłego `try`/`catch` wokół `await`. W aplikacji hostowanej
+fire-and-forget powinien mieć kontrolowany lifetime, np. kolejkę background
+workera.
 
 ---
 
@@ -184,10 +220,10 @@ Thread.Sleep(2000);  // Blokuje na 2 sekundy!
 Console.WriteLine("After 2s");
 ```
 
-**Asynchronicznie (nie blokuje thread):**
+**Asynchronicznie (nie blokuje bieżącego thread podczas oczekiwania):**
 ```csharp
 Console.WriteLine("Start");
-await Task.Delay(2000);  // Thread jest wolny!
+await Task.Delay(2000);  // Bieżący thread może obsługiwać inne zadania
 Console.WriteLine("After 2s");
 ```
 
@@ -200,7 +236,7 @@ async Task FetchMultipleDataAsync()
     var task2 = FetchAsync("data2");
     var task3 = FetchAsync("data3");
     
-    // Wszystkie 3 działają równocześnie!
+    // Wszystkie 3 rozpoczynają się przed oczekiwaniem
     await Task.WhenAll(task1, task2, task3);
     
     Console.WriteLine("All done!");
@@ -213,8 +249,8 @@ async Task FetchMultipleDataAsync()
 // W bibliotekach (non-UI code)
 await GetDataAsync().ConfigureAwait(false);
 
-// Zmniejsza context switching overhead
-// Bezpieczne w library code
+// Nie proś o powrót do przechwyconego SynchronizationContext.
+// Po await nie dotykaj UI ani danych wymagających tego kontekstu.
 ```
 
 ---
@@ -239,7 +275,7 @@ await GetDataAsync().ConfigureAwait(false);
 | **Continuation** | Kod po `await` (uruchamia się po skończeniu Task) |
 | **Thread Pool** | Pula gotowych threadów dla operacji |
 | **Context** | SynchronizationContext (UI, ASP.NET) |
-| **ConfigureAwait** | Optymalizacja context switching |
+| **ConfigureAwait** | Wybór, czy continuation ma wrócić do przechwyconego contextu |
 
 ---
 

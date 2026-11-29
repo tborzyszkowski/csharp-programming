@@ -6,8 +6,17 @@ namespace RealWorldExample;
 /// <summary>
 /// Vector3D - Complete system demonstrating operator overloading
 /// </summary>
-public record Vector3D(double X, double Y, double Z)
+public sealed class Vector3D : IEquatable<Vector3D>
 {
+    private const double Tolerance = 1e-12;
+
+    public Vector3D(double x, double y, double z)
+        => (X, Y, Z) = (x, y, z);
+
+    public double X { get; }
+    public double Y { get; }
+    public double Z { get; }
+
     // ==================== UNARY OPERATORS ====================
     
     /// Unary plus
@@ -19,7 +28,7 @@ public record Vector3D(double X, double Y, double Z)
     
     /// Logical NOT - true if vector is zero
     public static bool operator !(Vector3D v)
-        => Math.Abs(v.Magnitude) < double.Epsilon;
+        => v.Magnitude <= Tolerance;
 
     // ==================== BINARY ARITHMETIC ====================
     
@@ -63,14 +72,22 @@ public record Vector3D(double X, double Y, double Z)
     // ==================== RELATIONAL ====================
     
     /// Equality
-    public static bool operator ==(Vector3D a, Vector3D b)
-        => Math.Abs(a.X - b.X) < double.Epsilon &&
-           Math.Abs(a.Y - b.Y) < double.Epsilon &&
-           Math.Abs(a.Z - b.Z) < double.Epsilon;
+    public static bool operator ==(Vector3D? a, Vector3D? b)
+        => ReferenceEquals(a, b) ||
+           a is not null && b is not null &&
+           Math.Abs(a.X - b.X) <= Tolerance &&
+           Math.Abs(a.Y - b.Y) <= Tolerance &&
+           Math.Abs(a.Z - b.Z) <= Tolerance;
     
     /// Inequality
-    public static bool operator !=(Vector3D a, Vector3D b)
+    public static bool operator !=(Vector3D? a, Vector3D? b)
         => !(a == b);
+
+    public bool Equals(Vector3D? other) => this == other;
+    public override bool Equals(object? obj)
+        => obj is Vector3D other && this == other;
+    public override int GetHashCode()
+        => HashCode.Combine(X, Y, Z);
     
     /// Less than (by magnitude)
     public static bool operator <(Vector3D a, Vector3D b)
@@ -113,7 +130,7 @@ public record Vector3D(double X, double Y, double Z)
         get
         {
             var mag = Magnitude;
-            if (mag < double.Epsilon) return new(0, 0, 0);
+            if (mag <= Tolerance) return new(0, 0, 0);
             return this / mag;
         }
     }

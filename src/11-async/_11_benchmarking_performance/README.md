@@ -10,6 +10,12 @@ Benchmarking to systematyczne mierzenie i porównanie wydajności kodu. W kontek
 - **Optymalizować kod** w oparciu o dane
 - **Walidować założenia** o wydajności
 
+Benchmark nie odpowiada tylko na pytanie „który fragment ma mniejszy czas”.
+Trzeba zdefiniować scenariusz, obciążenie, współbieżność, latency, throughput,
+alokacje i zasoby. Async często poprawia przepustowość i liczbę zajętych
+wątków dla I/O, ale może mieć większy narzut dla operacji kończących się
+natychmiast.
+
 ---
 
 ## 🎯 Kluczowe Koncepty
@@ -33,11 +39,17 @@ public class AsyncVsSyncBenchmark
 }
 ```
 
+BenchmarkDotNet wykonuje rozgrzewkę JIT, wiele iteracji i raportuje statystykę.
+Pojedynczy `Stopwatch` jest dobry do demonstracji lub telemetrii, ale nie
+zastępuje izolowanego benchmarku. Porównuj równoważne scenariusze: ten sam
+rozmiar danych, tę samą liczbę żądań i tę samą politykę współbieżności.
+
 ### 2. **Pomiary Czasowe**
 - **Mean (średnia)** - średni czas wykonania
 - **Median (mediana)** - środkowa wartość
 - **Min/Max** - najszybsze i najwolniejsze wykonania
 - **StdDev (odchylenie standardowe)** - konsystencja wyników
+- **P50/P95/P99** - percentyle ważne dla opóźnień usług
 
 ### 3. **Metryki Pamięci**
 - **Allocated** - ile bajty pamięci zostało przydzielone
@@ -47,6 +59,10 @@ public class AsyncVsSyncBenchmark
 - **Thread count** - ile threadów było aktywnych
 - **Context switches** - ile razy system przełączał kontekst
 - **I/O Completion Ports** - w Windows dla async I/O
+
+Nie wyciągaj wniosków o liczbie wątków tylko z czasu wykonania. I/O async
+może mieć niski koszt wątkowy, a `Task.Run` dodaje pracę do ThreadPool.
+Obserwuj także kolejkę ThreadPool, CPU i limity połączeń.
 
 ---
 
@@ -72,6 +88,9 @@ public class AsyncVsSyncBenchmark
 
 ## 📊 Wyniki Benchmarkowania
 
+Przykładowe liczby poniżej są ilustracyjne, nie są gwarancją dla każdego
+komputera, systemu plików ani serwera.
+
 ### Przykład 1: File I/O
 ```
 Benchmark           Mean        StdDev      Ratio
@@ -93,7 +112,9 @@ Sync Calculate      500 ms      10 ms       1.00
 Async Calculate     500 ms      10 ms       1.00  ⚠️ Same speed
 ```
 
-> **Wniosek:** Async nie przyspieszył CPU-bound operacji, ale pozwolił wykonywać je bez blokowania!
+> **Wniosek:** Async nie przyspieszył CPU-bound operacji, ale `Task.Run` może
+> pozwolić wykonywać je bez blokowania konkretnego wątku UI. W aplikacji
+> serwerowej trzeba ocenić koszt zajęcia ThreadPool.
 
 ---
 
@@ -106,6 +127,9 @@ Async Calculate     500 ms      10 ms       1.00  ⚠️ Same speed
 ### 2. **Latency (Opóźnienie)**
 - Czas od wysłania żądania do otrzymania odpowiedzi
 - Percentyle: P50, P95, P99
+
+Średnia może ukryć sporadyczne bardzo wolne żądania. Dla API często ważniejszy
+jest P95/P99 niż sam mean.
 
 ### 3. **Resource Utilization**
 - CPU usage %
@@ -133,6 +157,11 @@ sw.Stop();
 Console.WriteLine($"Time: {sw.ElapsedMilliseconds}ms");
 ```
 
+Nie używaj `DateTime.Now` do precyzyjnego pomiaru - `Stopwatch` korzysta
+z monotonicznego zegara. Rozgrzej kod, wykonaj wystarczająco dużo iteracji,
+unikaj logowania w mierzonym regionie i oddziel przygotowanie danych od
+właściwej operacji.
+
 ### dotTrace (JetBrains)
 ```
 Profiling tool dla .NET
@@ -149,7 +178,7 @@ ETW tracing tool
 
 ### Good Results
 - ✅ Consistent results (niskie StdDev)
-- ✅ Significant differences (>10% to consider valid)
+- ✅ Różnica powtarzalna w kilku uruchomieniach i istotna dla celu
 - ✅ Memory allocations minimized
 - ✅ No GC pressure
 
@@ -195,7 +224,7 @@ ETW tracing tool
 **Benchmarking performance** to kluczowa praktyka w optymalizacji:
 - Mierz rzeczywiste liczby, nie domysły
 - Porównuj async vs sync w kontekście twojego problemu
-- Pamiętaj: async nie zawsze szybsze, ale zawsze lepiej wykorzystuje zasoby
+- Pamiętaj: async nie zawsze szybsze, ale może lepiej wykorzystać zasoby przy I/O
 - Unikaj przedwczesnej optymalizacji - najpierw benchmark, potem optimize
 
 **Następny temat:** Reactive Extensions (IObservable patterns)

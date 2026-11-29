@@ -50,13 +50,13 @@ public class Example2_ImmutabilityPattern
 
 public class Example3_ParameterValidation
 {
-    public record Division
+    public readonly record struct Division(decimal Value)
     {
-        public static decimal operator /(decimal a, decimal b)
+        public static Division operator /(Division a, Division b)
         {
-            if (b == 0)
+            if (b.Value == 0)
                 throw new ArgumentException("Dzielenie przez zero!");
-            return a / b;
+            return new Division(a.Value / b.Value);
         }
     }
 
@@ -65,10 +65,10 @@ public class Example3_ParameterValidation
         Console.WriteLine("\n=== EXAMPLE 3: Walidacja Parametrów ===");
         try
         {
-            decimal result = 10m / 2m;
+            Division result = new Division(10m) / new Division(2m);
             Console.WriteLine($"  10 / 2 = {result}");
 
-            result = 10m / 0m;  // Wysypie się
+            result = new Division(10m) / new Division(0m);  // Wysypie się
         }
         catch (ArgumentException ex)
         {
@@ -107,14 +107,44 @@ public class Example4_UnaryOperators
 
 public class Example5_ReturnType
 {
-    public record Ratio(int Numerator, int Denominator)
+    public sealed class Ratio : IEquatable<Ratio>
     {
+        public Ratio(int numerator, int denominator)
+        {
+            if (denominator == 0)
+                throw new ArgumentOutOfRangeException(nameof(denominator));
+
+            var divisor = GreatestCommonDivisor(Math.Abs(numerator), Math.Abs(denominator));
+            if (denominator < 0)
+                divisor = -divisor;
+
+            Numerator = numerator / divisor;
+            Denominator = denominator / divisor;
+        }
+
+        public int Numerator { get; }
+        public int Denominator { get; }
+
         // Zwraca inny typ niż parametry
-        public static bool operator ==(Ratio a, Ratio b)
-            => a.Numerator * b.Denominator == a.Denominator * b.Numerator;
+        public static bool operator ==(Ratio? a, Ratio? b)
+            => ReferenceEquals(a, b) ||
+               a is not null && b is not null &&
+               a.Numerator * b.Denominator == a.Denominator * b.Numerator;
         
-        public static bool operator !=(Ratio a, Ratio b)
+        public static bool operator !=(Ratio? a, Ratio? b)
             => !(a == b);
+
+        public bool Equals(Ratio? other) => this == other;
+        public override bool Equals(object? obj)
+            => obj is Ratio other && this == other;
+        public override int GetHashCode() => HashCode.Combine(Numerator, Denominator);
+
+        private static int GreatestCommonDivisor(int a, int b)
+        {
+            while (b != 0)
+                (a, b) = (b, a % b);
+            return a == 0 ? 1 : a;
+        }
     }
 
     public static void Run()

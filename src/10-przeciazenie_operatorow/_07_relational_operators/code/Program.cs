@@ -4,13 +4,23 @@ namespace RelationalOperators;
 
 public class Example1_EqualityComparison
 {
-    public record Point(int X, int Y)
+    public sealed class Point : IEquatable<Point>
     {
-        public static bool operator ==(Point a, Point b)
-            => a.X == b.X && a.Y == b.Y;
+        public Point(int x, int y) => (X, Y) = (x, y);
+        public int X { get; }
+        public int Y { get; }
+
+        public static bool operator ==(Point? a, Point? b)
+            => ReferenceEquals(a, b) ||
+               a is not null && b is not null && a.X == b.X && a.Y == b.Y;
         
-        public static bool operator !=(Point a, Point b)
+        public static bool operator !=(Point? a, Point? b)
             => !(a == b);
+
+        public bool Equals(Point? other) => this == other;
+        public override bool Equals(object? obj)
+            => obj is Point other && this == other;
+        public override int GetHashCode() => HashCode.Combine(X, Y);
     }
 
     public static void Run()

@@ -4,6 +4,11 @@
 
 Nauczysz się definiować jawne i niejawne konwersje typów.
 
+Operator konwersji tworzy przejście między typem źródłowym i docelowym. Nie
+zmienia istniejącego obiektu w miejscu - zwraca wartość nowego typu. Konwersja
+może być wywołana przez kompilator niejawnie albo wymagać jawnego zapisu
+`(TargetType)value`.
+
 ---
 
 ## 📖 Konwersje
@@ -24,6 +29,10 @@ Temperature t = new Temperature(25);
 int celsius = (int)t;  // Jawna konwersja
 ```
 
+`explicit` sygnalizuje, że konwersja może wymagać decyzji użytkownika: może
+tracić precyzję, odrzucać zakres, rzucać wyjątek albo wykonywać kosztowną
+pracę. Kod wywołujący musi zaznaczyć tę decyzję rzutowaniem.
+
 ### Niejawna Konwersja (Implicit)
 
 ```csharp
@@ -39,23 +48,33 @@ Użycie:
 Temperature t = 25.0;  // Niejawna konwersja
 ```
 
+`implicit` może być użyta bez rzutowania w przypisaniu, argumentach metodach
+i wyrażeniach. Powinna być zawsze bezpieczna, przewidywalna i bezstratna dla
+każdej wartości źródłowej. Jeśli konwersja może rzucać wyjątek albo zaskakiwać,
+użyj `explicit` lub nazwanej metody, np. `Percent.TryCreate`.
+
 ---
 
 ## ⚠️ Wytyczne
 
-- **Implicit:** Zawsze bezpieczna, nigdy nie traci danych
-- **Explicit:** Może być niebezpieczna lub tracić dane
+- **Implicit:** powinna być bezpieczna, przewidywalna i bezstratna
+- **Explicit:** może być niebezpieczna, tracić dane lub wymagać walidacji
 
 ```csharp
 public class Percent
 {
-    public double Value { get; set; }
+    private Percent(double value) => Value = value;
+    public double Value { get; }
 
-    // Jawna - może się nie mieścić w %
+    // Jawna - wartość spoza zakresu może zostać odrzucona
     public static explicit operator Percent(double d)
-        => new() { Value = d };
+    {
+        if (d is < 0 or > 100)
+            throw new ArgumentOutOfRangeException(nameof(d));
+        return new Percent(d);
+    }
 
-    // Niejawna - zawsze bezpieczna
+    // Niejawna - oceń zakres i precyzję kierunku konwersji
     public static implicit operator double(Percent p)
         => p.Value;
 }
@@ -85,6 +104,17 @@ public record Temperature(double Celsius)
         => (t.Celsius * 9/5) + 32;
 }
 ```
+
+Warto rozróżnić konwersję typu od rzutowania referencji opisanego w
+[module 07](../../07-interfejsy_abstrakcje/_06_casting_operators/README.md).
+User-defined conversion wykonuje kod operatora; rzutowanie między klasą bazową,
+pochodną i interfejsem jedynie zmienia typ referencji albo sprawdza typ
+obiektu.
+
+Unikaj łańcuchów wielu własnych konwersji. Kompilator ma ograniczone reguły
+łączenia konwersji i może nie znaleźć ścieżki, którą człowiek uznałby za
+oczywistą. Gdy potrzebna jest kontrola błędu, `TryParse`/`TryCreate` często
+czytelniej komunikuje wynik niż wyjątek z operatora.
 
 ---
 

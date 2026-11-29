@@ -27,9 +27,9 @@ public class Example1_TaskRun
 
 public class Example2_LongCalculation
 {
-    private static long Calculate(int iterations)
+    private static double Calculate(int iterations)
     {
-        long sum = 0;
+        double sum = 0;
         for (int i = 0; i < iterations; i++)
         {
             sum += Math.Sqrt(i);

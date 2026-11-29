@@ -10,6 +10,7 @@ public class Example1_BasicTrueFalse
 
         public static bool operator true(Result r) => r.IsSuccess;
         public static bool operator false(Result r) => !r.IsSuccess;
+        public static bool operator !(Result r) => !r.IsSuccess;
     }
 
     public static void Run()
@@ -37,6 +38,9 @@ public class Example2_OptionalPattern
             => oi.Value.HasValue;
 
         public static bool operator false(OptionalInt oi)
+            => !oi.Value.HasValue;
+
+        public static bool operator !(OptionalInt oi)
             => !oi.Value.HasValue;
     }
 

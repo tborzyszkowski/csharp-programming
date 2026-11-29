@@ -4,6 +4,15 @@
 
 Zrozumieć relacje między operatorami - kiedy przeciążenie jednego wpływa na inne.
 
+Nie wszystkie relacje są wymogiem kompilatora. Warto rozdzielić:
+
+- **pary wymagane przez język**: `==`/`!=`, `<`/`>`, `<=`/`>=`,
+  `true`/`false`;
+- **operatory semantycznie powiązane**: np. `+` i `-`, które powinny tworzyć
+  spójny model matematyczny, ale nie muszą wystąpić razem;
+- **operatory warunkowe**: `&&` i `||` nie mają własnych deklaracji i korzystają
+  z `&`/`|` oraz `true`/`false` według reguł języka.
+
 ---
 
 ## 📖 Operatory Powiązane
@@ -14,16 +23,26 @@ Zrozumieć relacje między operatorami - kiedy przeciążenie jednego wpływa na
 public static bool operator ==(T a, T b) ⟷ public static bool operator !=(T a, T b)
 ```
 
-**Reguła:** Zawsze przeciażaj **parami**!
+**Reguła:** Kompilator wymaga obu operatorów. Obie implementacje powinny
+opisywać tę samą relację i być zgodne z `Equals`/`GetHashCode`.
 
 ```csharp
-public record Point(int X, int Y)
+public sealed class Point : IEquatable<Point>
 {
-    public static bool operator ==(Point a, Point b)
-        => a.X == b.X && a.Y == b.Y;
+    public Point(int x, int y) => (X, Y) = (x, y);
+    public int X { get; }
+    public int Y { get; }
+
+    public static bool operator ==(Point? a, Point? b)
+        => ReferenceEquals(a, b) ||
+           a is not null && b is not null && a.X == b.X && a.Y == b.Y;
     
-    public static bool operator !=(Point a, Point b)
+    public static bool operator !=(Point? a, Point? b)
         => !(a == b);  // MUSI być implementacja !=
+
+    public bool Equals(Point? other) => this == other;
+    public override bool Equals(object? obj) => obj is Point other && this == other;
+    public override int GetHashCode() => HashCode.Combine(X, Y);
 }
 
 var p1 = new Point(1, 2);
@@ -39,7 +58,9 @@ public static bool operator <(T a, T b) ⟷ public static bool operator >(T a, T
 public static bool operator <=(T a, T b) ⟷ public static bool operator >=(T a, T b)
 ```
 
-**Reguła:** Zawsze przeciażaj **kompletne pary**!
+**Reguła:** Każda para (`<` z `>`, `<=` z `>=`) jest wymagana przez
+kompilator. Dobrą praktyką jest zdefiniowanie całej czwórki, jeśli typ ma
+naturalny porządek.
 
 ```csharp
 public static bool operator <(Temp a, Temp b) => a.Celsius < b.Celsius;
@@ -67,8 +88,13 @@ public class Result
 
 var result = new Result { Success = true };
 if (result) Console.WriteLine("Success!");  // Używa operator true
-if (!result) Console.WriteLine("Failure!");  // Używa operator false
+if (result is { Success: false }) Console.WriteLine("Failure!");
 ```
+
+`true`/`false` nie są konwersją, która pozwala napisać
+`bool value = result`. Są operatorami używanymi przez instrukcje warunkowe.
+Operator `!` jest osobnym operatorem i trzeba go zdefiniować niezależnie,
+jeśli chcemy pisać `!result`.
 
 ### Grupa 4: Operatory Arytmetyczne (Niejawne)
 
@@ -95,7 +121,8 @@ public static bool operator true(T a)   // Konwersja na bool
 public static bool operator false(T a)  // Konwersja na bool
 ```
 
-**Reguła:** Jeśli przeciażysz & lub |, powinnaś także implementować true/false dla `&&` i `||`
+**Reguła:** Samo przeciążenie `&` lub `|` nie wymaga `true`/`false`.
+Dodaj je, jeśli typ ma obsługiwać również `&&` i `||`.
 
 ```csharp
 public class Flags
@@ -118,8 +145,16 @@ public class Flags
 var f1 = new Flags { Value = 5 };
 var f2 = new Flags { Value = 3 };
 
-if (f1 & f2) { }  // && może być użyty
+if (f1 && f2) { }  // używa operatorów false i &
 ```
+
+`f1 & f2` samo w sobie jest zwykłym operatorem bitowym i zwraca `Flags`.
+Dopiero obecność `operator false` i `operator &` pozwala rozstrzygać
+`f1 && f2`: jeśli pierwszy operand jest logicznie fałszywy, drugi może nie
+zostać obliczony; w przeciwnym razie wykonywane jest `&`. Analogicznie `||`
+korzysta z `operator true` i `operator |`. Nie jest to sposób na implementację
+dowolnej własnej logiki krótkiego spięcia - typ musi zachowywać się jak wartość
+logiczna.
 
 ---
 
@@ -130,11 +165,12 @@ if (f1 & f2) { }  // && może być użyty
 | Operator | Powiązany Z | Typ Powiązania |
 |----------|-------------|----------------|
 | `==` | `!=` | WYMAGANE razem |
-| `<` | `>` `<=` `>=` | WYMAGANE wszystkie |
+| `<` | `>` | WYMAGANE jako para |
+| `<=` | `>=` | WYMAGANE jako para |
 | `++` | `--` | Semantycznie |
 | `+` | `-` | Semantycznie |
 | `true` | `false` | WYMAGANE razem |
-| `&` | `\|` `^` | Logicznie |
+| `&`/`\|` | `true`/`false` | Razem umożliwiają `&&`/`||` |
 
 ---
 
@@ -155,9 +191,9 @@ public static bool operator >(Money a, Money b) => ...
 public static bool operator <=(Money a, Money b) => ...
 public static bool operator >=(Money a, Money b) => ...
 
-// ❌ ŹLE - Niekompletne
+// ❌ ŹLE - Niekompletna para wymagana przez kompilator
 public static bool operator <(Money a, Money b) => ...
-// Brakuje >, <=, >=
+// Brakuje >
 ```
 
 ---

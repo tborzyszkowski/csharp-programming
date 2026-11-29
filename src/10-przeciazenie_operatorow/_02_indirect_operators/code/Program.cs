@@ -4,17 +4,24 @@ namespace IndirectOperators;
 
 public class Example1_EqualityPairs
 {
-    public class Complex
+    public class Complex : IEquatable<Complex>
     {
         public double Real { get; }
         public double Imaginary { get; }
         public Complex(double real, double imaginary) { Real = real; Imaginary = imaginary; }
         
-        public static bool operator ==(Complex a, Complex b)
-            => a.Real == b.Real && a.Imaginary == b.Imaginary;
+        public static bool operator ==(Complex? a, Complex? b)
+            => ReferenceEquals(a, b) ||
+               a is not null && b is not null &&
+               a.Real == b.Real && a.Imaginary == b.Imaginary;
         
-        public static bool operator !=(Complex a, Complex b)
+        public static bool operator !=(Complex? a, Complex? b)
             => !(a == b);  // Pair with ==
+
+        public bool Equals(Complex? other) => this == other;
+        public override bool Equals(object? obj)
+            => obj is Complex other && this == other;
+        public override int GetHashCode() => HashCode.Combine(Real, Imaginary);
         
         public override string ToString() => $"{Real}+{Imaginary}i";
     }
@@ -78,6 +85,8 @@ public class Example3_TrueFalsePair
             Console.WriteLine($"    operator false: {!r.IsSuccess}");
             return !r.IsSuccess;
         }
+
+        public static bool operator !(Result r) => !r.IsSuccess;
     }
 
     public static void Run()

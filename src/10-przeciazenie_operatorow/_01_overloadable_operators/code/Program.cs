@@ -7,7 +7,7 @@ namespace OverloadableOperators;
 
 public class Example1_Categories
 {
-    public class Money
+    public class Money : IEquatable<Money>
     {
         public decimal Amount { get; }
         public Money(decimal amount) => Amount = amount;
@@ -25,10 +25,11 @@ public class Example1_Categories
             => new Money(a.Amount * factor);
         
         // Relacyjne
-        public static bool operator ==(Money a, Money b) 
-            => a.Amount == b.Amount;
-        public static bool operator !=(Money a, Money b) 
-            => a.Amount != b.Amount;
+        public static bool operator ==(Money? a, Money? b)
+            => ReferenceEquals(a, b) ||
+               a is not null && b is not null && a.Amount == b.Amount;
+        public static bool operator !=(Money? a, Money? b)
+            => !(a == b);
         public static bool operator <(Money a, Money b) 
             => a.Amount < b.Amount;
         public static bool operator >(Money a, Money b) 
@@ -37,6 +38,11 @@ public class Example1_Categories
             => a.Amount <= b.Amount;
         public static bool operator >=(Money a, Money b) 
             => a.Amount >= b.Amount;
+
+        public bool Equals(Money? other) => this == other;
+        public override bool Equals(object? obj)
+            => obj is Money other && this == other;
+        public override int GetHashCode() => Amount.GetHashCode();
         
         public override string ToString() => $"${Amount}";
     }
@@ -161,16 +167,17 @@ public class Example3_Conversions
 
 public class Example4_Comparisons
 {
-    public class Point
+    public class Point : IEquatable<Point>
     {
         public double X { get; }
         public double Y { get; }
         public Point(double x, double y) { X = x; Y = y; }
         
-        public static bool operator ==(Point a, Point b)
-            => a.X == b.X && a.Y == b.Y;
+        public static bool operator ==(Point? a, Point? b)
+            => ReferenceEquals(a, b) ||
+               a is not null && b is not null && a.X == b.X && a.Y == b.Y;
 
-        public static bool operator !=(Point a, Point b)
+        public static bool operator !=(Point? a, Point? b)
             => !(a == b);
 
         public static bool operator <(Point a, Point b)
@@ -184,6 +191,11 @@ public class Example4_Comparisons
 
         public static bool operator >=(Point a, Point b)
             => a > b || a == b;
+
+        public bool Equals(Point? other) => this == other;
+        public override bool Equals(object? obj)
+            => obj is Point other && this == other;
+        public override int GetHashCode() => HashCode.Combine(X, Y);
         
         public override string ToString() => $"({X}, {Y})";
     }

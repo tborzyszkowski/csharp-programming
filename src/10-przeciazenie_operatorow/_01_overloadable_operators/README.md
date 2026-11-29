@@ -4,6 +4,11 @@
 
 Poznaj pełny katalog operatorów, które można przeciążać w C#.
 
+Przeciążenie nie zmienia działania operatora dla typów wbudowanych. Definiuje
+jedynie dodatkowe znaczenie, gdy co najmniej jeden operand jest typem własnym.
+Kompilator wybiera operator na podstawie typów statycznych operandów, a nie
+przez wyszukiwanie metody o dowolnej nazwie w runtime.
+
 ---
 
 ## 📖 Kategorie Operatorów
@@ -13,12 +18,12 @@ Poznaj pełny katalog operatorów, które można przeciążać w C#.
 ```csharp
 public static T operator +(T value)        // +T
 public static T operator -(T value)        // -T
-public static T operator !(T value)        // !T (logiczne NOT)
+public static bool operator !(T value)     // !T (logiczne NOT)
 public static T operator ~(T value)        // ~T (bitowe NOT)
 public static T operator ++(T value)       // T++
 public static T operator --(T value)       // T--
-public static bool operator true(T value)  // if (obj) - konwersja do bool
-public static bool operator false(T value) // if (!obj)
+public static bool operator true(T value)  // użycie w if/while
+public static bool operator false(T value) // wymagany partner dla true
 ```
 
 ### 2️⃣ Operatory Binarne (Binary)
@@ -34,6 +39,7 @@ public static T operator |(T a, T b)       // a | b (bitowe OR)
 public static T operator ^(T a, T b)       // a ^ b (bitowe XOR)
 public static T operator <<(T a, int b)    // a << b
 public static T operator >>(T a, int b)    // a >> b
+public static T operator >>>(T a, int b)   // a >>> b, C# 11+
 ```
 
 ### 3️⃣ Operatory Relacyjne
@@ -57,10 +63,15 @@ public static implicit operator TargetType(SourceType value)  // niejawna konwer
 ### 5️⃣ Operatory Indeksowania i Dostępu
 
 ```csharp
-public T this[int index]          // indexer: obj[index]
-public T this[string key]         // indexer: obj[key]
-public static T operator checked +(T a, T b)  // checked context
+public T this[int index]          // indekser: obj[index]
+public T this[string key]         // indekser: obj[key]
+public static T operator checked +(T a, T b)  // checked context, C# 11+
 ```
+
+Indekser nie jest przeciążeniem operatora. Jest właściwością z parametrem,
+która może mieć `get` i `set`; pokazujemy go tu tylko ze względu na podobną
+składnię nawiasów kwadratowych. Wariant `checked` jest osobną deklaracją
+operatora używaną w kontekście `checked`.
 
 ---
 
@@ -71,27 +82,30 @@ public static T operator checked +(T a, T b)  // checked context
 | **Arytmetyka** | +, -, *, /, % | ✅ TAK |
 | **Jednoargumentowa** | +, -, !, ~ | ✅ TAK |
 | **Inkrementacja** | ++, -- | ✅ TAK |
-| **Logiczne** | &&, \|\| | ❌ NIE* |
-| **Bitowe** | &, \|, ^, <<, >> | ✅ TAK |
+| **Warunkowe logiczne** | &&, \|\| | ❌ NIE bezpośrednio* |
+| **Bitowe** | &, \|, ^, <<, >>, >>> | ✅ TAK |
 | **Porównanie** | ==, !=, <, >, <=, >= | ✅ TAK |
 | **Przypisanie** | =, +=, -=, *=, /=, etc | ❌ NIE** |
 | **Konwersja** | explicit, implicit | ✅ TAK |
-| **Indeksowanie** | [] | ✅ TAK |
+| **Indeksowanie** | [] | ❌ To indekser, nie operator |
 | **Dostęp do metody** | . | ❌ NIE |
-| **Dereferencia** | ->, *, & | ⚠️ Ograniczone |
+| **Wskaźniki** | `->`, unary `*`, unary `&` | ❌ Nie są operatorami użytkownika |
 
-*Można przeciążać & i |, wtedy && i || są automatycznie obsługiwane  
-**Można przeciążać operatory binarne, a przypisanie jest pośrednio obsługiwane
+*Można przeciążać `&` i `|` oraz `true`/`false`; wtedy kompilator może
+zastosować reguły `&&`/`||` dla typu logicznego. Nie deklaruje się osobnego
+`operator &&` ani `operator ||`.
+**Operatory złożone, takie jak `+=`, korzystają z operatora podstawowego i
+przypisania; nie mają osobnej deklaracji użytkownika.
 
 ---
 
 ## ⚠️ Ograniczenia i Zasady
 
-### ❌ Operatory NIEPRZE CIAŻALNE
+### ❌ Operatory nieprzeciążalne
 
 ```csharp
 obj = value;           // Assignment - nie można przeciążać
-obj += value;          // Compound assignment - nie można bezpośrednio
+obj += value;          // Nie ma osobnej deklaracji operatora
 obj.Field;             // Member access - nie można przeciążać
 obj?.Property;         // Null-coalescing - nie można
 obj => expr;           // Lambda - nie można
@@ -108,11 +122,10 @@ public static T operator +(T a, T b)
 public static Complex operator +(Complex a, int b)  // ✅ OK
 public static int operator +(int a, int b)         // ❌ NIE - obie built-in
 
-// ✓ Return type może być dowolny (zwykle T)
+// ✓ Return type zależy od operatora (np. bool dla porównań)
 public static bool operator ==(T a, T b)
 
-// ✓ Nie może mieć ref parametrów (oprócz zwracanego ref)
-public static T operator +(in T a, in T b)         // ❌ NIE
+// ✓ Operator ma stałą liczbę operandów i nie przyjmuje parametrów optional
 ```
 
 ---
@@ -123,39 +136,48 @@ Niektóre operatory są powiązane - przeciażenie jednego zmusza do przeciąże
 
 | Operator | Powiązany | Reguła |
 |----------|-----------|--------|
-| == | != | Zawsze przeciążaj parami |
-| < | > | Zawsze przeciążaj parami |
-| <= | >= | Zawsze przeciążaj parami |
-| true | false | Przeprowadź razem dla bool conversion |
-| && | \|\| | Przeprowadź razem z true/false |
-| + | - | Semantycznie powiązane |
+| `==` | `!=` | Kompilator wymaga obu |
+| `<` | `>` | Kompilator wymaga pary |
+| `<=` | `>=` | Kompilator wymaga pary |
+| `true` | `false` | Zawsze deklaruj razem |
+| `&`/`|` | `true`/`false` | Potrzebne do użycia `&&`/`||` |
+| `+` | `-` | Związek semantyczny, nie wymóg kompilatora |
 
 ---
 
 ## 📝 Praktyczne Przykłady (Preview)
 
 ```csharp
-public class Money
+public sealed class Money : IEquatable<Money>
 {
-    public decimal Amount { get; set; }
+    public Money(decimal amount) => Amount = amount;
+    public decimal Amount { get; }
     
     // Arytmetyka
     public static Money operator +(Money a, Money b)
-        => new Money { Amount = a.Amount + b.Amount };
+        => new(a.Amount + b.Amount);
     
-    // Porównanie
-    public static bool operator ==(Money a, Money b)
-        => a.Amount == b.Amount;
+    // Równość - zawsze para i spójny hash
+    public static bool operator ==(Money? a, Money? b)
+        => ReferenceEquals(a, b) || a is not null && a.Amount == b!.Amount;
+    public static bool operator !=(Money? a, Money? b) => !(a == b);
+    public bool Equals(Money? other) => other is not null && Amount == other.Amount;
+    public override bool Equals(object? obj) => obj is Money other && Equals(other);
+    public override int GetHashCode() => Amount.GetHashCode();
     
     // Konwersja
     public static implicit operator Money(decimal amount)
-        => new Money { Amount = amount };
+        => new(amount);
 }
 
-var m1 = new Money { Amount = 100 };
-var m2 = m1 + new Money { Amount = 50 };  // [150]
+var m1 = new Money(100);
+var m2 = m1 + new Money(50);  // [150]
 Money m3 = 99.99m;  // Niejawna konwersja
 ```
+
+`record` może automatycznie wygenerować równość wartościową i operatory
+`==`/`!=`. Nie deklaruj ich ponownie w rekordzie, chyba że świadomie zastępujesz
+cały wygenerowany kontrakt.
 
 ---
 

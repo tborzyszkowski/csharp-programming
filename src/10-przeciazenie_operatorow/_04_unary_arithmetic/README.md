@@ -4,6 +4,12 @@
 
 Nauczysz się przeciażać operatory: `+`, `-`, `!`, `~`
 
+Operator jednoargumentowy przyjmuje jeden operand, ale jego wynik nie musi
+mieć tego samego typu. `+` i `-` zwykle opisują wartość matematyczną,
+`!` zwraca `bool`, a `~` działa na reprezentacji bitowej. Nie mieszaj
+`operator !` z `operator true`/`false`: `!` jest osobnym operatorem i musi być
+zadeklarowany, jeśli chcesz pisać `!value`.
+
 ---
 
 ## 📖 Operatory
@@ -17,6 +23,10 @@ public static T operator +(T value)
 - Zwraca nowy obiekt (zwykle kopia)
 - Dla liczb: zwraca tę samą wartość
 - Dla wektorów: kopia wektora
+
+„Kopia” nie jest gwarantowana przez język. Dla niemutowalnego typu referencyjnego
+`+value` może zwrócić tę samą instancję, bo nie ma czego zmieniać. Operator
+powinien przede wszystkim zachować intuicyjną wartość operacji.
 
 ```csharp
 var v1 = new Vector(1, 2);
@@ -45,7 +55,8 @@ public static bool operator !(T value)
 ```
 
 - Zwraca `true` lub `false`
-- Zwykle: negacja warunku "bycia zerowym"
+- Zwykle: testuje warunek, np. „czy wartość jest zerowa”
+- Nie tworzy automatycznie konwersji typu do `bool`
 
 ```csharp
 var z = new Complex(0, 0);
@@ -61,6 +72,10 @@ public static T operator ~(T value)
 - Bitowa negacja
 - Zwraca nową wartość z odwróconymi bitami
 - Dla struktur bitowych
+
+Dla liczb całkowitych `~` odwraca każdy bit zgodnie z reprezentacją typu,
+dlatego wynik może być ujemny. W typie flag operator powinien jasno opisywać,
+czy odwraca wszystkie bity, czy tylko bity należące do maski.
 
 ```csharp
 var flags = new Flags(0b1100);
@@ -89,6 +104,10 @@ public record Complex(double Real, double Imaginary)
     public double Magnitude => Math.Sqrt(Real*Real + Imaginary*Imaginary);
 }
 ```
+
+`!z` ma tu typ `bool`, więc można go wypisać lub użyć w `if`. Natomiast
+`if (z)` wymagałoby osobnych operatorów `true` i `false`; samo przeciążenie
+`!` tego nie zapewnia.
 
 ---
 

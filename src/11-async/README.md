@@ -10,6 +10,21 @@
 
 Kompleksowy kurs programowania asynchronicznego w C# obejmujący TAP (Task-based Asynchronous Pattern), async/await, obsługę I/O i CPU-bound operacji, oraz nowoczesne wzorce z C# 8+ (async streams, channels, ValueTask).
 
+### Najważniejszy model mentalny
+
+- `Task` nie jest wątkiem. Reprezentuje obietnicę zakończenia operacji i
+  przechowuje jej wynik, wyjątek albo anulowanie.
+- `async` nie sprawia, że kod automatycznie wykonuje się równolegle. `await`
+  pozwala oddać sterowanie, gdy oczekiwana operacja nie jest jeszcze gotowa.
+- **I/O-bound** (sieć, pliki, baza) zwykle korzysta z asynchronicznego API,
+  które nie zajmuje wątku podczas oczekiwania na urządzenie.
+- **CPU-bound** (obliczenia) nadal zużywa czas procesora. Jeśli trzeba zwolnić
+  wątek UI lub obsłużyć pracę poza bieżącym przepływem, można świadomie użyć
+  `Task.Run`, ale nie jest to magiczne przyspieszenie.
+- **Współbieżność** oznacza nakładanie się postępu zadań, a **równoległość**
+  oznacza wykonywanie na wielu rdzeniach w tym samym czasie. I/O może być
+  współbieżne bez tworzenia wielu wątków.
+
 ## 🎯 12 Tematów Nauki
 
 | # | Temat | Focus | Czas |
@@ -28,6 +43,23 @@ Kompleksowy kurs programowania asynchronicznego w C# obejmujący TAP (Task-based
 | 1️⃣2️⃣ | **Reactive Extensions (Rx)** | IObservable, Subjects, Event streams | 50 min |
 
 **Razem: ~520 minut (~8.5 godzin nauki)**
+
+Pełna kolejność tematów i odnośniki:
+
+| Temat | README |
+|---|---|
+| 1 | [_01_async_await_fundamentals](_01_async_await_fundamentals/README.md) |
+| 2 | [_02_breakfast_concurrent](_02_breakfast_concurrent/README.md) |
+| 3 | [_03_io_operations](_03_io_operations/README.md) |
+| 4 | [_04_cpu_bound_operations](_04_cpu_bound_operations/README.md) |
+| 5 | [_05_advanced_patterns_deadlocks](_05_advanced_patterns_deadlocks/README.md) |
+| 6 | [_06_testing_async](_06_testing_async/README.md) |
+| 7 | [_07_async_linq_channels](_07_async_linq_channels/README.md) |
+| 8 | [_08_dependency_injection](_08_dependency_injection/README.md) |
+| 9 | [_09_real_world_integration](_09_real_world_integration/README.md) |
+| 10 | [_10_modern_csharp_features](_10_modern_csharp_features/README.md) |
+| 11 | [_11_benchmarking_performance](_11_benchmarking_performance/README.md) |
+| 12 | [_12_reactive_extensions](_12_reactive_extensions/README.md) |
 
 ---
 
@@ -173,6 +205,12 @@ async Task<int> GetNumberAsync()
 }
 ```
 
+Metoda TAP zwraca `Task` także wtedy, gdy wykonuje operację już zakończoną.
+`async` nie wymaga obecności `await` - metoda bez `await` może być poprawna,
+ale kompilator zwykle ostrzega (`CS1998`), a wykonanie jest synchroniczne.
+Nie dodawaj sztucznego `Task.Delay`, aby pozbyć się ostrzeżenia; albo usuń
+`async`, albo dodaj rzeczywiste oczekiwanie.
+
 ### Async/Await Keywords
 ```csharp
 // async = funkcja może zawierać await
@@ -189,6 +227,12 @@ await Task.WhenAll(task1, task2, task3);
 var firstCompleted = await Task.WhenAny(task1, task2);
 ```
 
+`WhenAll` zwraca `Task`/`Task<T[]>`, zachowując kolejność wyników zgodną
+z kolejnością przekazanych zadań. `WhenAny` zwraca ukończone zadanie, nie jego
+wynik - po `WhenAny` trzeba wykonać `await firstCompleted`, aby poprawnie
+propagować wyjątek. Zadania, które przegrały wyścig, nadal działają, chyba że
+przekażesz wspólny `CancellationToken` i je anulujesz.
+
 ---
 
 ## 💡 Przykład: Hello Async
@@ -199,7 +243,7 @@ Console.WriteLine("Start");
 Thread.Sleep(1000);
 Console.WriteLine("After 1s");
 
-// ASYNCHRONICZNIE (0 sekund czekania na głównym threada!)
+// ASYNCHRONICZNIE (główny thread może wykonywać inne zadania)
 Console.WriteLine("Start");
 await Task.Delay(1000);
 Console.WriteLine("After 1s");
@@ -234,17 +278,17 @@ Console.WriteLine("After 1s");
 | `async/await` | I/O operations | CPU-bound on UI thread |
 | `Task.Run()` | CPU-bound (thread pool) | Light I/O |
 | `Task.WhenAll()` | Parallel independent tasks | Blocking |
-| `.Result` / `.Wait()` | Never on UI thread! | Deadlock risk |
-| `ConfigureAwait(false)` | Library code (non-UI) | UI code (WinForms, WPF) |
+| `.Result` / `.Wait()` | Unikaj w kodzie async | Blokowanie; deadlock przy przechwyconym context |
+| `ConfigureAwait(false)` | Biblioteki, gdy nie potrzebują contextu | Kod UI wymagający powrotu do UI |
 
 ---
 
 ## 🔧 Troubleshooting
 
-### ❌ Deadlock: `task.Result` na UI Thread
+### ❌ Blokowanie przez `task.Result`/`.Wait()`
 
 ```csharp
-// ❌ ZRÓB: Blokuje UI
+// ❌ Blokuje bieżący thread; na UI może spowodować deadlock
 var result = GetDataAsync().Result;
 
 // ✅ DOBRZE: Asynchronicznie
@@ -264,7 +308,7 @@ await GetDataAsync();
 ### ❌ Async Void (poza Event Handlers)
 
 ```csharp
-// ❌ ZŁAMANIA BŁĘDY: async void
+// ❌ Poza handlerem zdarzenia: wyjątku nie da się zwrócić przez Task
 async void ButtonClick()
 {
     await DoWorkAsync();
@@ -276,6 +320,20 @@ async Task ButtonClickAsync()
     await DoWorkAsync();
 }
 ```
+
+`async void` jest uzasadnione głównie dla sygnatur narzuconych przez framework,
+np. handlera zdarzenia. W pozostałych przypadkach zwracaj `Task` lub
+`Task<T>`, aby wywołujący mógł czekać, obsłużyć wyjątek i anulować pracę.
+
+### Powiązania z wcześniejszymi modułami
+
+- Delegaty i zdarzenia z [modułu 09](../09-delegacje_zdarzenia/README.md)
+  pomagają zrozumieć callbacki, ale nowoczesne API zwykle preferuje
+  `Task`/`Task<T>` dla wyniku i wyjątków.
+- `IEnumerable<T>` i LINQ z [modułu 08](../08-kolecje_generyczne/README.md)
+  są synchronicznym odpowiednikiem części materiału o `IAsyncEnumerable<T>`.
+- DI i kontrakty z [modułu 07](../07-interfejsy_abstrakcje/README.md)
+  są używane w temacie 8 do dostarczania asynchronicznych zależności.
 
 ---
 

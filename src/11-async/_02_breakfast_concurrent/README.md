@@ -2,7 +2,9 @@
 
 ## Wprowadzenie
 
-Klasyczny przykład: przygotowanie śniadania sekwencyjnie vs asynchronicznie. Pokazuje różnicę wydajności między czekaniem na każdy krok a równoczesnym wykonywaniem niezależnych zadań.
+Klasyczny przykład: przygotowanie śniadania sekwencyjnie vs współbieżnie.
+Pokazuje różnicę między czekaniem na każdy krok a rozpoczęciem niezależnych
+operacji przed oczekiwaniem na ich zakończenie.
 
 ---
 
@@ -24,15 +26,20 @@ Jajka [====3000ms====]
 RAZEM: 7500ms ⏱️
 ```
 
-### Asynchronicznie (Concurrent)
+### Współbieżnie
 ```
 Jajka [====3000ms====]
 Chleb [==2000ms==]
 Kawa  [=1500ms=]
 Bekon [1000ms]
 
-RAZEM: 3000ms ⏱️ (najdłuższa operacja)
+RAZEM: około 3000ms ⏱️ (najdłuższa operacja)
 ```
+
+To przyspieszenie wynika z niezależności kroków i z tego, że przykładowe
+operacje są I/O-like (`Task.Delay`). Nie oznacza, że cztery fragmenty CPU
+wykonują się na jednym wątku jednocześnie. Jeśli przygotowanie chleba wymaga
+wyniku jajek, te dwa kroki nadal muszą pozostać sekwencyjne.
 
 ---
 
@@ -41,7 +48,7 @@ RAZEM: 3000ms ⏱️ (najdłuższa operacja)
 ### Sekwencyjnie (❌ Nieefektywnie)
 
 ```csharp
-public async Task PrepareBreakfastSequentialAsync()
+public async Task<string> PrepareBreakfastSequentialAsync()
 {
     var eggs = await CookEggsAsync(3000);      // czeka 3s
     var bread = await ToastBreadAsync(2000);   // czeka 2s
@@ -58,19 +65,24 @@ public async Task PrepareBreakfastSequentialAsync()
 ```csharp
 public async Task<string> PrepareBreakfastConcurrentAsync()
 {
-    // Uruchom wszystkie równocześnie!
+    // Rozpocznij wszystkie niezależne operacje przed pierwszym await
     var eggsTask = CookEggsAsync(3000);
     var breadTask = ToastBreadAsync(2000);
     var coffeeTask = BrewCoffeeAsync(1500);
     var baconTask = CookBaconAsync(1000);
     
-    // Czekaj na wszystkie
-    await Task.WhenAll(eggsTask, breadTask, coffeeTask, baconTask);
+    // Czekaj na wszystkie i odbierz wyniki w stabilnej kolejności
+    var results = await Task.WhenAll(eggsTask, breadTask, coffeeTask, baconTask);
     
-    return $"Breakfast: {eggsTask.Result}, {breadTask.Result}, {coffeeTask.Result}, {baconTask.Result}";
-    // RAZEM: 3000ms ✅ (tylko najdłuższa operacja)
+    return $"Breakfast: {string.Join(", ", results)}";
+    // RAZEM: około 3000ms ✅
 }
 ```
+
+Po `await Task.WhenAll(...)` odczyt `.Result` nie blokuje już w tym przykładzie,
+ale zwrócona tablica jest czytelniejsza i nie propaguje błędu przez blokujący
+akcesor. Przed `WhenAll` nie używaj `.Result` - wtedy łatwo nieumyślnie
+zablokować wątek.
 
 ---
 
@@ -83,8 +95,12 @@ public async Task<string> PrepareBreakfastConcurrentAsync()
 
 **Asynchronicznie (Concurrent):**
 - Wszystkie kroki uruchamiają się natychmiast
-- Pracują równocześnie (ale na tym samym threada, IO bound)
+- Mogą robić postęp współbieżnie bez zajmowania osobnego wątku podczas I/O
 - Całkowity czas = max(czasy operacji)
+
+`Task.WhenAll` nie ogranicza liczby rozpoczętych operacji. Dla tysięcy
+żądań dodaj limit współbieżności (`SemaphoreSlim`, bounded Channel albo
+klient z własnym limitem), aby nie przeciążyć sieci, serwera i puli połączeń.
 
 ---
 

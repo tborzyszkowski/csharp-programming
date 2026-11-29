@@ -4,6 +4,12 @@
 
 Nauczysz się pisać poprawne deklaracje operatorów w C#.
 
+Operator jest publicznym elementem API typu. W przeciwieństwie do zwykłej
+metody nie ma nazwy wybieranej przez użytkownika, więc jego semantyka powinna
+być szczególnie przewidywalna. Jeśli działanie wymaga nazwy opisującej
+intencję (`ConvertToInvoice`, `ApplyDiscount`, `Merge`), zwykła metoda będzie
+czytelniejsza.
+
 ---
 
 ## 📖 Składnia i Wymagania
@@ -31,23 +37,30 @@ public static ReturnType operator SYMBOL(ParameterType operand)
    public static int operator +(int a, int b)                  // ❌ NIE - oba built-in
    ```
 
-3. **Zwracany typ może być dowolny**
+3. **Zwracany typ zależy od operatora**
    ```csharp
    public static Complex operator +(Complex a, Complex b)      // Zwraca Complex
    public static bool operator ==(Money a, Money b)            // Zwraca bool
    ```
 
-4. **Nie może mieć modyfikatorów readonly, sealed, virtual**
+   Dla `==`, `!=`, `<`, `>`, `<=`, `>=`, `true`, `false` i `!` wynik musi
+   być logiczny (`bool`). Dla operatorów arytmetycznych wynik może być innym
+   typem, jeśli takie znaczenie jest jednoznaczne.
+
+4. **Nie może mieć modyfikatorów `readonly`, `sealed`, `virtual`**
    ```csharp
    public virtual static operator +(T a, T b)     // ❌ BŁĄD
    public readonly static operator +(T a, T b)    // ❌ BŁĄD
    ```
 
-5. **Parametry nie mogą mieć ref (oprócz `ref` zwracanego)**
-   ```csharp
-   public static T operator +(ref T a, T b)       // ❌ BŁĄD
-   public static ref T operator ++(ref T a)       // ✅ OK (C# 7.0+)
-   ```
+5. **Operator ma stałą liczbę operandów** - jednoargumentowy przyjmuje jeden
+   parametr, binarny dwa. Parametry operatorów nie są mechanizmem do
+   przekazywania `ref`/`in`/`out`; jeśli potrzebujesz takiej semantyki, użyj
+   zwykłej metody.
+
+6. **Nie można przeciążać operatora dla samych typów wbudowanych** -
+   przynajmniej jeden operand musi być typem, w którym operator jest deklarowany.
+   Nie można zmienić znaczenia `int + int` w całym programie.
 
 ---
 
@@ -60,7 +73,11 @@ public static ReturnType operator SYMBOL(ParameterType operand)
 | `true`, `false` | Unary | 1 | `bool operator true(T a)` |
 | `+`, `-`, `*`, `/` | Binary | 2 | `T operator +(T a, T b)` |
 | `==`, `!=`, `<`, `>` | Binary | 2 | `bool operator ==(T a, T b)` |
-| `[]` | N-ary | N | `T this[int i]` (indexer) |
+| `[]` | Indekser | N | `T this[int i]` |
+
+`[]` w tej tabeli nie jest operatorem definiowanym słowem `operator`. To
+indekser, czyli właściwość z parametrami. Podobnie `explicit` i `implicit`
+mają osobną składnię konwersji.
 
 ---
 
@@ -69,8 +86,12 @@ public static ReturnType operator SYMBOL(ParameterType operand)
 ### 1. Immutability (Wzorzec Niezmienny)
 
 ```csharp
-public record Vector(double X, double Y)
+public class Vector
 {
+    public Vector(double x, double y) => (X, Y) = (x, y);
+    public double X { get; set; }
+    public double Y { get; set; }
+
     // ✅ DOBRZE - Zwraca nowy obiekt
     public static Vector operator +(Vector a, Vector b)
         => new(a.X + b.X, a.Y + b.Y);
@@ -111,6 +132,11 @@ public static Complex operator /(Complex a, Complex b)
 }
 ```
 
+Waliduj warunki domenowe, ale nie ukrywaj nieoczekiwanych efektów ubocznych.
+Operator arytmetyczny powinien zwykle być deterministyczny i nie zmieniać
+operandów. Dla `double` warto ustalić zachowanie `NaN`, nieskończoności i
+tolerancji zamiast porównywać wartości przez przypadkowo wybraną stałą.
+
 ---
 
 ## 🔄 Pre i Post Increment/Decrement
@@ -120,17 +146,22 @@ public class Counter
 {
     public int Value { get; set; }
 
-    // Pre-increment (++x)
+    // Dla ++ i -- istnieje jedna deklaracja; kompilator używa jej
+    // zarówno dla ++x, jak i x++.
     public static Counter operator ++(Counter c)
     {
         c.Value++;
         return c;
     }
 
-    // Post-increment (x++) - C# nie da radzić czystego C++ reguł
-    // Zazwyczaj obie wersje implementują to samo
 }
 ```
+
+W typie mutowalnym metoda może zmienić obiekt i zwrócić tę samą referencję.
+Dla typu niemutowalnego operator powinien zwrócić nową wartość. Wtedy
+`var old = counter++;` może zachować starą wartość zgodnie z oczekiwaniem;
+przy mutowalnej klasie `old` i `counter` mogą wskazywać ten sam zmieniony
+obiekt.
 
 ---
 
@@ -149,6 +180,15 @@ var t = new Temperature(25);
 int c = (int)t;         // Explicit
 Temperature t2 = 30.0;  // Implicit
 ```
+
+Konwersja `implicit` powinna być bezpieczna, nie zaskakiwać i nie rzucać
+wyjątku dla prawidłowych wartości źródłowych. Jeśli może utracić precyzję,
+mieć niejasny koszt albo odrzucać dane, użyj `explicit` lub nazwanej metody.
+
+Przy operatorach równości pamiętaj o pełnym kontrakcie:
+`==`/`!=`, `IEquatable<T>`, `Equals(object?)` i `GetHashCode()` powinny
+opisywać tę samą równość. Dla rekordów kompilator generuje już równość
+wartościową i nie należy deklarować tych operatorów ponownie.
 
 ---
 

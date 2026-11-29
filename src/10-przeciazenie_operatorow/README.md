@@ -1,17 +1,41 @@
-# Przeciążanie Operatorów w C# - Kompletny Kurs
+# MODUŁ 10: Przeciążanie Operatorów w C#
 
-## 📚 Spis Treści
+## 📚 Wprowadzenie
 
-1. **[Operatory które można przeciążyć](#temat-1)** - Jakie operatory są dostępne do przeciążenia?
-2. **[Operatory przeciążane pośrednio](#temat-2)** - Relacje między operatorami
-3. **[Metoda definiująca operator](#temat-3)** - Zasady ogólne i najlepsze praktyki
-4. **[Operatory jednoargumentowe: +, -, !, ~](#temat-4)** - Operatory arytmetyczne i logiczne
-5. **[Operatory ++, --](#temat-5)** - Pre/post increment i decrement
-6. **[Operatory true, false](#temat-6)** - Konwersja do wartości logicznych
-7. **[Operatory relacyjne](#temat-7)** - Porównania: ==, !=, <, >, <=, >=
-8. **[Operatory binarne](#temat-8)** - Arytmetyka: +, -, *, /, %, &, |, ^, <<, >>
-9. **[Operatory konwersji](#temat-9)** - Jawne i niejawne konwersje typu
-10. **[Większy przykład](#temat-10)** - Kompleksowy system z Vector3D
+Przeciążenie operatora pozwala nadać istniejącej składni (`+`, `==`, `*`,
+`(T)`) znaczenie dla własnego typu. Nie tworzy nowego operatora i nie zmienia
+reguł języka: nie można zmienić priorytetu, liczby operandów ani tego, czy
+operator jest używany w kontekście warunkowym.
+
+Najważniejszy model mentalny:
+
+```csharp
+var sum = left + right;
+```
+
+Jeśli `left` i `right` są typami własnymi, kompilator wyszukuje pasującą
+publiczną metodę `operator +`, zwykle statyczną. Operator jest więc wygodną
+składnią dla wywołania metody, ale wybór przeciążenia odbywa się na podstawie
+typów znanych w miejscu kompilacji. To różni się od `virtual`/`override`,
+gdzie runtime wybiera implementację według rzeczywistego typu obiektu.
+
+### Tematy modułu
+
+| # | Temat | Zakres |
+|---|---|---|
+| 1 | [Operatory możliwe do przeciążenia](_01_overloadable_operators/README.md) | Katalog, ograniczenia i składnia |
+| 2 | [Operatory powiązane](_02_indirect_operators/README.md) | Pary operatorów, `true`/`false`, `&&`/`||` |
+| 3 | [Zasady deklaracji](_03_operator_definition_rules/README.md) | Sygnatura, semantyka i bezpieczeństwo API |
+| 4 | [Operatory jednoargumentowe](_04_unary_arithmetic/README.md) | `+`, `-`, `!`, `~` |
+| 5 | [`++` i `--`](_05_unary_increment_decrement/README.md) | Prefix, postfix i typy mutowalne |
+| 6 | [`true` i `false`](_06_unary_true_false/README.md) | Użycie typu w warunku |
+| 7 | [Operatory relacyjne](_07_relational_operators/README.md) | Równość i porządek |
+| 8 | [Operatory binarne](_08_binary_operators/README.md) | Arytmetyka i operacje bitowe |
+| 9 | [Operatory konwersji](_09_conversion_operators/README.md) | `implicit` i `explicit` |
+| 10 | [Przykład Vector3D](_10_real_world_example/README.md) | Połączenie wielu operatorów |
+
+Operator nie jest metodą rozszerzającą ani indekserem. Indekser (`value[index]`)
+jest osobnym członkiem typu, a konwersje mają osobne reguły bezpieczeństwa.
 
 ---
 
@@ -23,6 +47,17 @@ Nauczysz się:
 - ✅ Praktyczne implementacje dla każdego rodzaju operatora
 - ✅ Best practices i anti-patterns
 - ✅ Real-world przykłady z nowoczesnym C#
+
+### Powiązania z wcześniejszymi modułami
+
+- [Moduł 07](../07-interfejsy_abstrakcje/README.md) dostarcza tła dla klas,
+  struktur, interfejsów, rzutowania i `IEquatable<T>`.
+- [Moduł 08](../08-kolecje_generyczne/_04_comparison_interfaces/README.md)
+  wyjaśnia `IComparable<T>`, `IComparer<T>` i `IEquatable<T>` - kontrakty,
+  które często trzeba uzupełnić przy przeciążaniu `==` lub operatorów porządku.
+- [Moduł 09](../09-delegacje_zdarzenia/README.md) pokazuje alternatywę w postaci
+  delegat: zamiast `a + b` można przekazać funkcję, ale operator jest lepszy,
+  gdy działanie jest naturalną operacją wartości.
 
 ---
 
@@ -170,18 +205,29 @@ if (!z1) Console.WriteLine("Zero!");
 
 ### Ograniczenia
 
-- ❌ Nie można przeciążać: `=`, `+=`, `-=`, itp (ale `-=` itd. są przeciążane pośrednio)
-- ❌ Nie można zmieniać precedencji operatorów
-- ✅ Można przeciążać: operatory arytmetyczne, relacyjne, logiczne, konwersji
-- ✅ Operatory muszą być `public static`
+- ❌ Nie można przeciążać przypisania `=`, dostępu do członka `.`, `?.`, `??`,
+  `??=`, `=>` ani operatora `as`.
+- ❌ Nie można bezpośrednio zadeklarować `&&` i `||`; mogą korzystać z
+  przeciążonych `&`/`|` oraz `true`/`false`, jeśli typ spełnia reguły języka.
+- ❌ Nie można zmieniać precedencji, łączności ani liczby operandów.
+- ✅ `+=`, `-=`, `*=`, `/=` i podobne używają odpowiedniego operatora
+  binarnego, a następnie przypisania; nie deklaruje się ich osobno.
+- ✅ Operatory użytkownika są deklarowane jako `public static` i co najmniej
+  jeden operand musi być typem, w którym operator jest deklarowany.
+- ✅ Indekser i operator konwersji są osobnymi mechanizmami, mimo podobnej
+  składni `[]` i `(T)`.
 
 ### Best Practices
 
-1. Zawsze przeciążaj parami (==, !=), (<, >), etc.
-2. Implementuj `IEquatable<T>` razem z `==`
-3. Zwracaj nowy obiekt (immutable pattern)
-4. Respektuj matematyczne/semantyczne znaczenie operatorów
-5. Dokumentuj zachowanie operatorów
+1. Przeciążaj wymagane pary (`==`/`!=`, `<`/`>`, `<=`/`>=`,
+   `true`/`false`).
+2. Implementuj `IEquatable<T>`, `Equals(object?)` i `GetHashCode()` zgodnie
+   z `==`; wyjątkiem są typy, np. rekordy, które już generują równość.
+3. Dla typów wartości preferuj niezmienność i zwracanie nowego obiektu.
+4. Respektuj matematyczne/semantyczne znaczenie operatorów.
+5. Nie używaj `implicit`, jeśli konwersja może zaskoczyć, zgubić dane albo
+   rzucać wyjątek.
+6. Dokumentuj jednostki, tolerancję porównania, zakresy i zachowanie `null`.
 
 ---
 
@@ -209,9 +255,26 @@ C# 13
 
 Po ukończeniu tego kursu, możesz przejść do:
 - Interfejsy (src/07-interfejsy_abstrakcje)
-- Generyki (future - src/11-generyki)
-- LINQ (future - src/12-linq)
-- Async/Await (future - src/13-asynchronous)
+- Generyki i kolekcje (src/08-kolecje_generyczne)
+- Delegaty i zdarzenia (src/09-delegacje_zdarzenia)
+- Async/Await (src/11-async)
+
+## 🧭 Nawigacja
+
+| Przejdź do | Link |
+|---|---|
+| Temat 1 | [_01_overloadable_operators](_01_overloadable_operators/README.md) |
+| Temat 2 | [_02_indirect_operators](_02_indirect_operators/README.md) |
+| Temat 3 | [_03_operator_definition_rules](_03_operator_definition_rules/README.md) |
+| Temat 4 | [_04_unary_arithmetic](_04_unary_arithmetic/README.md) |
+| Temat 5 | [_05_unary_increment_decrement](_05_unary_increment_decrement/README.md) |
+| Temat 6 | [_06_unary_true_false](_06_unary_true_false/README.md) |
+| Temat 7 | [_07_relational_operators](_07_relational_operators/README.md) |
+| Temat 8 | [_08_binary_operators](_08_binary_operators/README.md) |
+| Temat 9 | [_09_conversion_operators](_09_conversion_operators/README.md) |
+| Temat 10 | [_10_real_world_example](_10_real_world_example/README.md) |
+| Poprzedni moduł | [09-delegacje_zdarzenia](../09-delegacje_zdarzenia/README.md) |
+| Następny moduł | [11-async](../11-async/README.md) |
 
 ---
 
