@@ -4,6 +4,11 @@
 
 **Expression Tree** = reprezentacja kodu jako obiektu (AST).
 
+Expression tree nie wykonuje kodu w momencie deklaracji. Przechowuje węzły
+(`ParameterExpression`, `BinaryExpression`, `MethodCallExpression`), które
+można analizować, tłumaczyć do SQL lub skompilować do delegata. `Compile()`
+ma koszt jednorazowy i może nie być dostępne/pożądane w każdym środowisku AOT.
+
 ```csharp
 // Normal lambda - compiled to IL
 Func<int, int, int> add = (a, b) => a + b;
@@ -33,6 +38,10 @@ var compiled = lambda.Compile();
 var result = compiled(10);  // 11
 ```
 
+Po zbudowaniu tree sprawdź typy parametrów i operatorów. Nie każdy kod C#
+można reprezentować w expression tree, a nie każdy provider potrafi
+przetłumaczyć każdy węzeł na SQL lub inny język.
+
 ### Complex Expression
 
 ```csharp
@@ -61,13 +70,13 @@ public class Calculator
     public int Add(int a, int b) => a + b;
 }
 
-// Method 1: Direct call (FASTEST)
+// Method 1: Direct call (zwykle najprostszy i najszybszy)
 var calc = new Calculator();
-var result1 = calc.Add(5, 3);  // ~10ns
+var result1 = calc.Add(5, 3);  // nie zakładaj stałej liczby ns
 
 // Method 2: Reflection (SLOWEST)
 var method = typeof(Calculator).GetMethod("Add");
-var result2 = method.Invoke(calc, new object[] { 5, 3 });  // ~200ns
+var result2 = method.Invoke(calc, new object[] { 5, 3 });  // narzut reflection
 
 // Method 3: Expression Tree (Compiled = FAST)
 var param1 = Expression.Parameter(typeof(int));
@@ -75,12 +84,16 @@ var param2 = Expression.Parameter(typeof(int));
 var callExpr = Expression.Call(Expression.Constant(calc), method, param1, param2);
 var lambda = Expression.Lambda<Func<int, int, int>>(callExpr, param1, param2);
 var compiled = lambda.Compile();
-var result3 = compiled(5, 3);  // ~20ns (after compilation)
+var result3 = compiled(5, 3);  // po koszcie Compile()
 
 // Method 4: Dynamic (MEDIUM)
 dynamic dynCalc = calc;
-var result4 = dynCalc.Add(5, 3);  // ~100ns
+var result4 = dynCalc.Add(5, 3);  // wiązanie w runtime
 ```
+
+Expression tree może być dobry dla wielu powtórzeń po jednorazowej kompilacji,
+ale dla jednego wywołania koszt budowania/kompilacji może przewyższyć zysk.
+Porównania czasowe są tylko hipotezą do benchmarku, nie kontraktem API.
 
 ---
 
@@ -98,6 +111,11 @@ dynamic dynLength = dynValue.Length;  // OK - assumes has Length
 // Problem: typo not caught until runtime
 dynamic badAccess = dynValue.InvalidProperty;  // Crashes at runtime!
 ```
+
+`dynamic` wyłącza część kontroli kompilatora, ale nie usuwa typów - binder
+sprawdza je przy wywołaniu. Błędy mogą pojawić się dopiero w produkcji,
+dlatego ogranicz `dynamic` do granic interopu (COM, dane o zmiennym kształcie)
+i testuj wszystkie obsługiwane kształty danych.
 
 ### Dynamic Method Calls
 
@@ -158,7 +176,7 @@ worksheet.Cells[1, 1].Font.Bold = true;
 workbook.Save();
 excelApp.Quit();
 
-// Without dynamic - MASSIVE boilerplate:
+// Without dynamic - więcej jawnych typów i rzutowań:
 // ((Range)worksheet.Cells[1, 1]).Value = "Hello";
 // ((Font)((Range)worksheet.Cells[1, 1]).Font).Bold = true;
 ```
@@ -170,7 +188,7 @@ excelApp.Quit();
 | Technika | Użyteczna gdy | Performance |
 |----------|---------------|-------------|
 | Direct Call | typ znany compile-time | ⚡⚡⚡ FASTEST |
-| Expression Tree | potrzebna performance + dynamizm | ⚡⚡ FAST (after compile) |
+| Expression Tree | trzeba analizować/tłumaczyć kod lub wielokrotnie wykonywać skompilowaną funkcję | ⚡⚡ po Compile |
 | Reflection | discovery, metadane | 🐢 SLOW |
 | Dynamic | COM interop, ExpandoObject | 🐌 MEDIUM |
 
@@ -213,10 +231,7 @@ public class ReflectionBenchmark
     public int CompiledExpression() => _compiled(5, 3);
 }
 
-// Results:
-// DirectCall: 10 ns (baseline)
-// CompiledExpression: 20 ns (2x slower)
-// ReflectionCall: 200 ns (20x slower)
+// Wyniki zależą od JIT, sprzętu, alokacji i wersji runtime'u.
 ```
 
 ---
@@ -263,11 +278,10 @@ printer.Visit(expr);
 - **Benchmarking** = Mierz performance
 - **Expression Visitor** = Analizuj expression tree
 
-**Performance Hierarchy:**
-1. Direct call ~10ns (best)
-2. Compiled expression ~20ns (good)
-3. Dynamic ~100ns (medium)
-4. Reflection ~200ns (slowest)
+**Ogólna intuicja wydajnościowa:** bezpośrednie wywołanie zwykle ma najmniejszy
+narzut, skompilowany delegate może być dobry po amortyzacji kosztu, a
+`MethodInfo.Invoke`/`dynamic` mają dodatkową pracę runtime. Zawsze mierz
+reprezentatywny scenariusz.
 
 ---
 

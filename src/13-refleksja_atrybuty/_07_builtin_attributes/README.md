@@ -2,7 +2,9 @@
 
 ## 🔨 Atrybuty Framework'a
 
-**.NET Framework** zawiera wiele wbudowanych atrybutów. Najczęstsze:
+**.NET** zawiera wiele wbudowanych atrybutów. Atrybut opisuje metadane lub
+wpływa na kompilację/framework, ale każdy ma własne reguły. Na przykład
+`[Conditional]` usuwa wywołania w określonym buildzie, a nie metodę z assembly.
 
 ---
 
@@ -30,7 +32,7 @@ if (obsolete != null)
 ## 💾 [Serializable] - Oznacz Typ jako Serializable
 
 ```csharp
-// Mark class as serializable (dla BinaryFormatter - deprecated!)
+// Historyczny marker dla BinaryFormatter - deprecated
 [Serializable]
 public class Person
 {
@@ -38,7 +40,7 @@ public class Person
     public int Age { get; set; }
 }
 
-// Modern approach: System.Text.Json doesn't need this
+// Modern approach: System.Text.Json nie wymaga tego atrybutu
 // But legacy code still uses it
 
 var type = typeof(Person);
@@ -90,14 +92,14 @@ Console.WriteLine($"Is Flags enum: {hasFlags}");
 ## 🔀 [Conditional] - Compilation Conditional
 
 ```csharp
-// Method only compiled in DEBUG
+// Wywołania tej metody są emitowane tylko, gdy symbol DEBUG jest zdefiniowany
 [Conditional("DEBUG")]
 public void DebugLog(string message)
 {
     Console.WriteLine($"DEBUG: {message}");
 }
 
-// Only compiled if RELEASE
+// Wywołania są emitowane tylko, gdy symbol RELEASE jest zdefiniowany
 [Conditional("RELEASE")]
 public void ProductionLog(string message)
 {
@@ -112,7 +114,7 @@ public void VerboseLog(string message)
     Console.WriteLine($"VERBOSE: {message}");
 }
 
-// Usage - calls removed at compile time if condition not met
+// Jeśli symbolu nie ma, kompilator usuwa wywołanie z kodu wywołującego
 DebugLog("Only in debug build");
 ProductionLog("Only in release");
 ```
@@ -140,8 +142,11 @@ public class User
 }
 
 // Validate using System.ComponentModel.DataAnnotations
-var validator = new DataAnnotationsValidator();
-bool isValid = validator.Validate(new User { Name = "Alice", Email = "invalid" });
+var user = new User { Name = "Alice", Email = "invalid", Age = 20 };
+var context = new ValidationContext(user);
+var results = new List<ValidationResult>();
+bool isValid = Validator.TryValidateObject(
+    user, context, results, validateAllProperties: true);
 
 // Check attributes
 var emailProp = typeof(User).GetProperty("Email");
@@ -212,7 +217,8 @@ public class ThreadStorage
     public static int GetValue() => ThreadLocalValue;
 }
 
-// Każdy thread widzi inną wartość
+// Każdy thread widzi inną wartość; wartość nie jest dziedziczona przez nowe
+// wątki i nie jest zamiennikiem bezpiecznego magazynu request/context
 Task.Run(() => {
     ThreadStorage.SetValue(1);
     Console.WriteLine(ThreadStorage.GetValue());  // 1
@@ -241,7 +247,8 @@ public class Account
     public void SetPassword(string pwd) => _password = pwd;
 }
 
-// BinaryFormatter respects [NonSerialized]
+// Historyczny BinaryFormatter respektował [NonSerialized]; nowoczesny
+// serializer ma własne reguły, np. [JsonIgnore] dla System.Text.Json.
 ```
 
 ---

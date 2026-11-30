@@ -4,6 +4,12 @@
 
 **Type Inspection** = odkrywanie struktury typu w runtime poprzez refleksję
 
+Inspekcja odpowiada na pytania o metadane, ale nie jest tym samym co
+serializacja ani walidacja. `GetMethods()` może zwrócić także odziedziczone
+członki (`Object`), a `GetProperties()` domyślnie zwraca publiczne właściwości
+instancji i statyczne zgodnie z regułami API. Zawsze określ, czy potrzebujesz
+członków zadeklarowanych w typie, odziedziczonych, publicznych czy prywatnych.
+
 ```csharp
 // Masz obiekt, ale nie znasz jego struktury
 object mystery = GetData();
@@ -82,17 +88,17 @@ foreach (var prop in properties)
 ### BindingFlags - Filtrowanie
 
 ```csharp
-// Bierz TYLKO publiczne properties
-var props1 = type.GetProperties(BindingFlags.Public);
+// Bierz publiczne properties instancji
+var props1 = type.GetProperties(BindingFlags.Public | BindingFlags.Instance);
 
 // Bierz TYLKO private properties
-var props2 = type.GetProperties(BindingFlags.NonPublic);
+var props2 = type.GetProperties(BindingFlags.NonPublic | BindingFlags.Instance);
 
 // Bierz statyczne properties
-var props3 = type.GetProperties(BindingFlags.Static);
+var props3 = type.GetProperties(BindingFlags.Public | BindingFlags.Static);
 
 // Bierz instance properties
-var props4 = type.GetProperties(BindingFlags.Instance);
+var props4 = type.GetProperties(BindingFlags.Public | BindingFlags.Instance);
 
 // Kombinuj flagi
 var props5 = type.GetProperties(
@@ -102,6 +108,11 @@ var props5 = type.GetProperties(
 var props6 = type.GetProperties(
     BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
 ```
+
+`BindingFlags` działają jak filtr. `Public` bez `Instance`/`Static` nie
+oznacza „wszystkie publiczne” - trzeba wskazać rodzaj członków. Przy
+`NonPublic` pamiętaj, że prywatne członki klas bazowych nie pojawiają się
+automatycznie; trzeba przejść po `BaseType`, jeśli są potrzebne.
 
 ---
 
@@ -137,6 +148,10 @@ foreach (var method in methods)
 // Method: Subtract(int a, int b)
 //   Returns: Int32
 ```
+
+Bez `DeclaredOnly` wynik zawiera także publiczne metody odziedziczone,
+np. `ToString`, `Equals` i `GetHashCode`. Przy generatorze mapowania zwykle
+chcesz `DeclaredOnly` albo jawnie wykluczyć metody z `object`.
 
 ### MethodInfo - Szczegóły
 
@@ -277,6 +292,11 @@ Console.WriteLine(intList.GetType().Name);      // "List`1"
 Console.WriteLine(stringList.GetType().Name);   // "List`1"
 ```
 
+`typeof(List<>)` jest **otwartą definicją generyczną**. Nie można jej
+bezpośrednio utworzyć; najpierw trzeba podać argumenty przez
+`MakeGenericType`, a dopiero potem użyć `Activator`. Ograniczenia parametru
+generycznego mogą spowodować `ArgumentException`.
+
 ---
 
 ## 🔗 Hierarchia Typów & Dziedziczenie
@@ -329,6 +349,10 @@ foreach (var iface in interfaces)
 //   - IFlyable
 ```
 
+`GetInterfaces()` zwraca również interfejsy odziedziczone przez inne
+interfejsy. Jeśli potrzebujesz tylko interfejsów zadeklarowanych bezpośrednio,
+porównaj hierarchię bazowych interfejsów albo filtruj według własnego kontraktu.
+
 ---
 
 ## 🔍 MemberInfo - Bazowa Klasa
@@ -366,17 +390,12 @@ void ProcessBad(object obj)
     foreach (var prop in properties) { /* ... */ }
 }
 
-// ✅ GOOD: Cache metadata
-private static readonly Dictionary<Type, PropertyInfo[]> Cache = new();
+// ✅ GOOD: Cache metadata; ConcurrentDictionary dla wielu wątków
+private static readonly ConcurrentDictionary<Type, PropertyInfo[]> Cache = new();
 
 PropertyInfo[] GetPropertiesFromCache(Type type)
 {
-    if (!Cache.TryGetValue(type, out var props))
-    {
-        props = type.GetProperties();
-        Cache[type] = props;
-    }
-    return props;
+    return Cache.GetOrAdd(type, static t => t.GetProperties());
 }
 
 void ProcessGood(object obj)

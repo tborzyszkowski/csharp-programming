@@ -4,6 +4,11 @@
 
 **System.Activator** = fabryka do dynamicznego tworzenia instancji bez znania typu na compile-time
 
+`Activator` zwraca najczęściej `object`, więc po utworzeniu trzeba sprawdzić
+kontrakt (`is`, cast do interfejsu) i obsłużyć błędy konstruktora. Wyjątki są
+często opakowane w `TargetInvocationException`; właściwy wyjątek domenowy
+znajduje się wtedy w `InnerException`.
+
 ```csharp
 // Znasz typ na compile-time → zwykły new
 var person1 = new Person { Name = "Alice" };
@@ -55,7 +60,7 @@ Console.WriteLine(instance.Name);  // "Alice"
 Console.WriteLine(instance.Age);   // 30
 ```
 
-### Variant 3: Named Parameters
+### Variant 3: Argumenty konstruktora
 
 ```csharp
 var type = typeof(Person);
@@ -66,6 +71,10 @@ var instance = (Person)Activator.CreateInstance(type, args)!;
 
 Console.WriteLine(instance.Name);  // "Bob"
 ```
+
+`Activator` nie zna nazw parametrów - tablica `object?[]` jest dopasowywana
+według kolejności, liczby i typów. Opcjonalny parametr konstruktora nie zawsze
+oznacza, że bezargumentowe przeciążenie istnieje.
 
 ### Variant 4: Generic CreateInstance<T>
 
@@ -244,8 +253,10 @@ public class Config
     public string Name { get; }
 }
 
-// Brak parametrów → używa default
-var config1 = Activator.CreateInstance<Config>();
+// Brak parametrów NIE oznacza automatycznego użycia wartości optional:
+// Activator.CreateInstance<Config>(); // MissingMethodException
+
+var config1 = (Config)Activator.CreateInstance(typeof(Config), "default")!;
 Console.WriteLine(config1.Name);  // "default"
 
 // Z parametrem
@@ -262,10 +273,10 @@ public class Singleton
     public static Singleton Instance { get; } = new();
 }
 
-// Normalnie: ERROR - nie możesz AccessViolation
+// Normalnie: błąd dostępu - konstruktor jest prywatny
 // var instance = new Singleton();
 
-// Z refleksją: Możesz, ale shouldn't!
+// Z refleksją można próbować, ale łamie to enkapsulację i kontrakt singletonu
 try
 {
     var instance = Activator.CreateInstance(
@@ -317,7 +328,7 @@ var users = factory.Create(new object[] { "names", 100 });
 ## ⚡ Performance Considerations
 
 ```csharp
-// Benchmark: new vs Activator.CreateInstance
+// Benchmark: new vs Activator.CreateInstance (wyniki zależą od runtime'u)
 
 var iterations = 100000;
 
@@ -347,11 +358,13 @@ for (int i = 0; i < iterations; i++)
 sw3.Stop();
 
 Console.WriteLine($"Direct: {sw1.ElapsedMilliseconds}ms");
-Console.WriteLine($"Activator: {sw2.ElapsedMilliseconds}ms (~{(double)sw2.ElapsedMilliseconds/sw1.ElapsedMilliseconds:F0}x slower)");
-Console.WriteLine($"Activator + params: {sw3.ElapsedMilliseconds}ms (~{(double)sw3.ElapsedMilliseconds/sw1.ElapsedMilliseconds:F0}x slower)");
+Console.WriteLine($"Activator: {sw2.ElapsedMilliseconds}ms");
+Console.WriteLine($"Activator + params: {sw3.ElapsedMilliseconds}ms");
 ```
 
-**Lesson**: Activator powolny! Cache instances jeśli możliwe.
+**Wniosek:** `Activator` ma narzut w porównaniu z `new`. Cache'uj metadane,
+fabrykę lub skompilowany delegate, ale nie cache'uj instancji bez przemyślenia
+ich lifetime i bezpieczeństwa współdzielenia.
 
 ---
 
@@ -362,9 +375,9 @@ Console.WriteLine($"Activator + params: {sw3.ElapsedMilliseconds}ms (~{(double)s
 string userInput = "SomeEvilType";  // Może pochodzić z sieci!
 Type type = Type.GetType(userInput);
 var instance = Activator.CreateInstance(type);
-// Mogę wczytać ANY typ i uruchomić jego konstruktor!
+// Mogę uruchomić konstruktor dowolnego dozwolonego typu!
 
-// ✅ BEZPIECZNE: Whitelist
+// ✅ BEZPIECZNIEJ: Whitelist + walidacja ścieżki/kontraktu
 private static readonly HashSet<Type> AllowedTypes = new()
 {
     typeof(CalculatorPlugin),

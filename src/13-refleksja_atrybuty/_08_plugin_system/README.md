@@ -2,7 +2,13 @@
 
 ## 🔌 Czym jest Plugin System?
 
-**Plugin System** = dynamiczna załadowanie DLL w runtime, odkrycie klas, instancjacja.
+**Plugin System** = dynamiczne załadowanie assembly w runtime, odkrycie klas
+spełniających kontrakt i kontrolowane utworzenie instancji.
+
+Plugin nie jest bezpieczny tylko dlatego, że implementuje `IPlugin`. Kod DLL
+uruchamia się w procesie aplikacji i może mieć dostęp do tych samych zasobów.
+Dla niezaufanego kodu potrzebujesz osobnego procesu, ograniczonych uprawnień
+i komunikacji przez jawny protokół; `Assembly.LoadFrom` nie jest sandboxem.
 
 ```csharp
 // Compile-time: znasz wszystkie kody
@@ -18,7 +24,7 @@ IPlugin plugin = (IPlugin)Activator.CreateInstance(pluginType);
 
 ## 📚 Assembly.LoadFrom vs LoadFile
 
-### LoadFrom - Preferred
+### LoadFrom - kontekst ładowania
 
 ```csharp
 // Załaduj DLL z pliku
@@ -35,16 +41,20 @@ foreach (var type in types)
     Console.WriteLine($"  - {type.Name}");
 ```
 
-### LoadFile - Raw Loading
+### LoadFile - inna semantyka ładowania
 
 ```csharp
-// LoadFile - ładuj bez Context
+// LoadFile - nie rozwiązuje automatycznie całego problemu zależności
 Assembly asm = Assembly.LoadFile("C:\\path\\to\\plugin.dll");
 
-// Różnice:
-// LoadFrom: caches, shadow copies
-// LoadFile: raw load, no dependencies
+// Wybór zależy od AssemblyLoadContext, zależności i możliwości unload.
 ```
+
+Nowoczesny plugin manager zwykle używa własnego `AssemblyLoadContext`,
+często collectible, aby kontrolować rozwiązywanie zależności i ewentualne
+zwolnienie assembly. Wspólny kontrakt (`IPlugin`) powinien pochodzić ze
+stabilnego, współdzielonego assembly; duplikat interfejsu załadowany z innego
+kontekstu nie jest tym samym typem CLR.
 
 ---
 
@@ -99,9 +109,11 @@ public class PluginLoader
                     }
                 }
             }
-            catch (Exception ex)
+            catch (ReflectionTypeLoadException ex)
             {
-                Console.WriteLine($"✗ Failed to load {Path.GetFileName(dllPath)}: {ex.Message}");
+                Console.WriteLine($"✗ Failed types in {Path.GetFileName(dllPath)}");
+                foreach (var loaderException in ex.LoaderExceptions)
+                    Console.WriteLine($"  - {loaderException?.Message}");
             }
         }
         
@@ -186,7 +198,7 @@ public class SecurePluginLoader
         if (!AllowedPlugins.Contains(fileName))
             throw new SecurityException($"Plugin {fileName} not in whitelist");
         
-        // Verify signature (optional but recommended)
+        // Verify signature/hash/manifest before loading
         if (!VerifyPluginSignature(dllPath))
             throw new SecurityException($"Plugin {fileName} signature invalid");
         
@@ -196,12 +208,18 @@ public class SecurePluginLoader
     
     private bool VerifyPluginSignature(string dllPath)
     {
-        // Check digital signature
-        // (simplified - in production use proper verification)
+        // To tylko szkic - w produkcji weryfikuj podpis/hash poza ścieżką
+        // kontrolowaną przez użytkownika.
         return File.Exists(dllPath);
     }
 }
 ```
+
+Usunięcie obiektu z dictionary nie rozładowuje assembly. Do unload potrzebujesz
+collectible `AssemblyLoadContext`, usunięcia wszystkich referencji do typów,
+instancji i delegat oraz oczekiwania na garbage collector. Pluginy powinny mieć
+jawny lifecycle (`Initialize`, `Execute`, `Dispose/Shutdown`) i timeout dla
+operacji zamykających.
 
 ---
 

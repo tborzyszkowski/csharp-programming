@@ -4,6 +4,11 @@
 
 **Atrybut** = metadane dołączone do kodu, które można czytać w runtime refleksją
 
+Atrybut jest deklaracją, nie middleware. `[RequiresRole("Admin")]` nie blokuje
+samodzielnie metody - potrzebny jest framework lub kod, który odczyta metadane
+i podejmie decyzję. Atrybuty powinny opisywać stabilny kontrakt, a nie ukrywać
+istotną logikę biznesową.
+
 ```csharp
 // Wbudowany atrybut (Obsolete)
 [Obsolete("Use NewMethod instead")]
@@ -178,6 +183,12 @@ public class DescriptionAttribute : Attribute
 public class MyClass { }
 ```
 
+Argument konstruktora jest wymagany i pozycyjny. Named parameters muszą być
+publiczną, zapisywalną właściwością albo polem typu dozwolonego w metadanych
+atrybutu (typy proste, `string`, `Type`, enumy oraz tablice tych typów).
+Nie przekazuj do atrybutu dowolnego obiektu domenowego ani wyniku obliczeń
+runtime.
+
 ---
 
 ## 📝 Przykład: Documentation Atrybut
@@ -256,7 +267,7 @@ public class User
     public int Age { get; set; }
 }
 
-// Validator używający atrybutów
+// Validator używający atrybutów - przykład dydaktyczny
 public class Validator
 {
     public bool Validate(object obj, out List<string> errors)
@@ -312,6 +323,11 @@ if (!validator.Validate(user, out var errors))
 }
 ```
 
+Własny validator powinien definiować politykę `null`, konwersji typów,
+kolejności reguł i lokalizacji komunikatów. W aplikacji produkcyjnej rozważ
+istniejące `System.ComponentModel.DataAnnotations` albo jawny validator
+zależny od kontraktu, zamiast budować refleksyjny framework bez ograniczeń.
+
 ---
 
 ## 🔄 AllowMultiple - Wielokrotne Użycie
@@ -365,7 +381,7 @@ public class Base { }
 
 public class Derived : Base { }
 
-// Derived dziedziczy [Marked] od Base
+// Derived może otrzymać [Marked] przy odczycie z inherit: true
 var attr = typeof(Derived).GetCustomAttribute<MarkedAttribute>();
 Console.WriteLine(attr?.Mark);  // "base"
 
@@ -382,6 +398,10 @@ public class Derived2 : Base2 { }
 var attr2 = typeof(Derived2).GetCustomAttribute<NonInheritedAttribute>();
 Console.WriteLine(attr2 == null);  // true
 ```
+
+`Inherited = true` dotyczy sposobu wyszukiwania atrybutu na elementach, które
+obsługują dziedziczenie (najczęściej klasy i metody). Nie oznacza kopiowania
+obiektu atrybutu do metadata pochodnego typu w sensie fizycznym.
 
 ---
 
@@ -403,7 +423,7 @@ public class AdminPanel { }
 [RequiresRole("User")]
 public void UserMethod() { }
 
-// Security check
+// To tylko odczyt deklaracji - nie zastępuje prawdziwego authorization
 public bool CanAccess(object obj, string userRole)
 {
     var type = obj.GetType();

@@ -4,6 +4,11 @@
 
 **Refleksja** (Reflection) = zdolność programu do **badania i manipulacji** swoją własną strukturą w **runtime**
 
+„Manipulacja” oznacza np. odczyt wartości, ustawienie właściwości, wywołanie
+metody lub utworzenie instancji. Refleksja nie zmienia definicji typu ani nie
+omija automatycznie reguł bezpieczeństwa - błędna nazwa członka, zła liczba
+argumentów lub niewłaściwy typ kończy się wyjątkiem w runtime.
+
 ```csharp
 // Refleksja w akcji: badanie klasy bez posiadania kodu źródłowego
 var type = typeof(Person);
@@ -65,19 +70,15 @@ foreach (var prop in properties)
      ├─ Native AOT preparation
      └─ Reflection emit improvements
 
-2024: .NET 9.0
+2024+: Nowoczesny .NET
   └─ Source Generators maturity
      ├─ Compile-time code generation
      ├─ AOT (Ahead-of-Time) JIT
      ├─ Reduced runtime reflection need
      └─ Better performance & smaller binaries
 
-2025: C# 13
-  └─ Modern reflection patterns
-     ├─ Global type inference
-     ├─ Record improvements
-     ├─ File-scoped types
-     └─ Reusable attributes
+  └─ Source generators, trimming i Native AOT zmniejszają potrzebę refleksji
+     w kodzie wykonywanym na ścieżkach krytycznych
 ```
 
 ---
@@ -130,9 +131,11 @@ var typeC = obj.GetType();  // Person
 
 // Sposób 3: Type.GetType()
 var typeD = Type.GetType("System.String");
+// Dla typu z własnego assembly często potrzebujesz nazwy kwalifikowanej
+// albo najpierw pobranego Assembly.
 
-// Wszystkie to to samo!
-Console.WriteLine(typeA == typeC);  // true
+// typeA i typeB opisują różne typy; typeC opisuje Person
+Console.WriteLine(typeA == typeof(string));  // true
 ```
 
 ### Properties Type
@@ -218,7 +221,7 @@ Console.WriteLine(type.IsNestedPublic); // false
 
 ### 1. Serialization (JSON, XML)
 ```csharp
-// System.Text.Json używa refleksji do odkrycia properties
+// Domyślna konfiguracja może użyć refleksji do odkrycia properties
 var json = JsonSerializer.Serialize(person);
 // Wewnętrznie: typeof(Person).GetProperties()
 ```
@@ -272,17 +275,17 @@ public void TestMethod() { /* ... */ }
 
 // Metoda 1: Direct call (FAST)
 for (int i = 0; i < 1_000_000; i++)
-    person.GetAge();  // ~1 ms
+    person.GetAge();  // benchmark zależny od runtime'u
 
 // Metoda 2: Reflection (SLOW)
 var method = typeof(Person).GetMethod("GetAge");
 for (int i = 0; i < 1_000_000; i++)
-    method.Invoke(person, null);  // ~100 ms (100x slower!)
+    method.Invoke(person, null);  // zwykle wolniej od bezpośredniego wywołania
 
 // Metoda 3: Cached compiled delegate (FAST)
 var compiled = method.CreateDelegate(typeof(Func<int>), person);
 for (int i = 0; i < 1_000_000; i++)
-    ((Func<int>)compiled)();  // ~2 ms (almost as fast!)
+    ((Func<int>)compiled)();  // po jednorazowym koszcie kompilacji
 ```
 
 **Wnioski:**
@@ -371,7 +374,7 @@ foreach (var type in types)
 
 **Workflow**: Load → Inspect → Execute → Adapt
 
-**Performance**: Zawsze cache! Rozważ Source Generators dla performance-critical code
+**Performance**: cache'uj metadane; rozważ Source Generators dla performance-critical code
 
 ---
 

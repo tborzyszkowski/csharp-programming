@@ -8,6 +8,12 @@
 
 **Part 6** = czytanie atrybutów refleksją (runtime inspection)
 
+Czytanie atrybutu jest operacją metadanych i może uwzględniać dziedziczenie.
+Zawsze zdecyduj, czy interesuje Cię deklaracja bezpośrednia, czy także
+atrybut odziedziczony. `GetCustomAttribute<T>()` zwraca jedną instancję lub
+`null`, a `GetCustomAttributes<T>()` zwraca sekwencję - nie zakładaj, że
+zawsze będzie tablicą.
+
 ---
 
 ## 🔍 GetCustomAttribute<T>() vs GetCustomAttributes<T>()
@@ -68,7 +74,7 @@ else
 
 // Metoda 2: Get count
 var attrs = type.GetCustomAttributes<ObsoleteAttribute>();
-if (attrs.Length > 0)
+if (attrs.Any())
     Console.WriteLine("✓ Has [Obsolete]");
 
 // Metoda 3: IsDefined
@@ -281,17 +287,14 @@ void ProcessBad(Type type)
     var attrs = type.GetCustomAttributes<DocAttribute>();  // SLOW every time!
 }
 
-// ✅ GOOD: Cache attributes
-private static readonly Dictionary<Type, DocAttribute[]> AttributeCache = new();
+// ✅ GOOD: Cache attributes; ConcurrentDictionary przy współbieżnym odczycie
+private static readonly ConcurrentDictionary<Type, DocAttribute[]> AttributeCache = new();
 
 DocAttribute[] GetAttributesCached(Type type)
 {
-    if (!AttributeCache.TryGetValue(type, out var attrs))
-    {
-        attrs = type.GetCustomAttributes<DocAttribute>().ToArray();
-        AttributeCache[type] = attrs;
-    }
-    return attrs;
+    return AttributeCache.GetOrAdd(
+        type,
+        static t => t.GetCustomAttributes<DocAttribute>().ToArray());
 }
 
 void ProcessGood(Type type)
@@ -333,7 +336,7 @@ Console.WriteLine($"Classes with [Obsolete]: {obsoleteClasses.Count}");
 ## 📋 IsDefined() - Fast Existence Check
 
 ```csharp
-// Szybsza alternatywa do GetCustomAttribute != null
+// Alternatywa, gdy potrzebujesz tylko odpowiedzi true/false
 
 var type = typeof(SomeClass);
 
@@ -343,7 +346,7 @@ var has1 = type.GetCustomAttribute<SerializableAttribute>() != null;
 // Szybsze
 var has2 = type.IsDefined(typeof(SerializableAttribute));
 
-// IsDefined jest szybszy w tight loops!
+// IsDefined zwykle nie tworzy instancji atrybutu, ale zmierz własny przypadek.
 ```
 
 ---

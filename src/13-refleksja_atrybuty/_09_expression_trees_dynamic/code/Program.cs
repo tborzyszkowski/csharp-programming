@@ -77,7 +77,8 @@ void RunExample4()
     Console.WriteLine("\n=== EXAMPLE 4: Performance Comparison ===");
     
     var calc = new MathCalc();
-    var method = typeof(MathCalc).GetMethod("Add");
+    var method = typeof(MathCalc).GetMethod("Add")
+        ?? throw new MissingMethodException(typeof(MathCalc).FullName, "Add");
     
     // Expression tree
     var p1 = Expression.Parameter(typeof(int));
@@ -119,14 +120,14 @@ public class MathCalc
 
 public class DynamicDict : DynamicObject
 {
-    private Dictionary<string, object> _values = new();
+    private readonly Dictionary<string, object?> _values = new();
     
-    public override bool TryGetMember(GetMemberBinder binder, out object result)
+    public override bool TryGetMember(GetMemberBinder binder, out object? result)
     {
         return _values.TryGetValue(binder.Name, out result);
     }
     
-    public override bool TrySetMember(SetMemberBinder binder, object value)
+    public override bool TrySetMember(SetMemberBinder binder, object? value)
     {
         _values[binder.Name] = value;
         return true;

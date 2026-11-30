@@ -2,21 +2,19 @@
 
 ## 📊 Reflection Performance Reality
 
-**Problem:** GetCustomAttributes() jest POWOLNY.
+**Problem:** `GetCustomAttributes()` ma narzut i nie powinien być wykonywany
+bez potrzeby w hot loopie.
 
 ```csharp
 // Benchmark results (approximate):
 
 var type = typeof(SomeClass);
 
-// Call 1: FAST (first time)
-var attrs = type.GetCustomAttributes<DocAttr>();  // ~1 microsecond
+// Pierwsze i kolejne wywołania nadal mają koszt API/reflection
+var attrs = type.GetCustomAttributes<DocAttr>();
 
-// Call 2: SLOW (cache miss)
-var attrs = type.GetCustomAttributes<DocAttr>();  // ~1 microsecond again!
-
-// Call 1000000: STILL SLOW
-// Reflection has NO built-in caching!
+// Wewnętrzne cache runtime nie jest kontraktem wydajnościowym. Jeśli aplikacja
+// wielokrotnie potrzebuje tych samych metadanych, utrzymuj własny cache.
 ```
 
 ---
@@ -40,9 +38,8 @@ public class AttributeCache
 }
 
 // Usage
-var attrs1 = AttributeCache.GetCached(typeof(MyClass));  // ~1µs (disk)
-var attrs2 = AttributeCache.GetCached(typeof(MyClass));  // ~0.001µs (cached!)
-// 1000x faster!
+var attrs1 = AttributeCache.GetCached(typeof(MyClass));  // pierwszy odczyt
+var attrs2 = AttributeCache.GetCached(typeof(MyClass));  // odczyt z cache
 ```
 
 ### Typed Cache
@@ -73,7 +70,7 @@ var docs = TypedAttributeCache<DocAttribute>.GetCached(typeof(MyClass));
 
 ```csharp
 // Problem: Dictionary cache grows forever
-// Solution: Use WeakReference (GC can collect)
+// Opcja: WeakReference, gdy cache nie powinien utrzymywać wartości przy życiu
 
 public class WeakAttributeCache
 {
@@ -94,6 +91,12 @@ public class WeakAttributeCache
     }
 }
 ```
+
+`WeakReference` nie jest automatycznie lepszy: garbage collector może usunąć
+wynik między wywołaniami, a zwykły `Dictionary` nadal nie jest bezpieczny
+wielowątkowo. Dobierz cache do lifetime assembly, liczby typów i kosztu
+ponownego odczytu; `ConcurrentDictionary` rozwiązuje synchronizację, nie
+politykę eksmisji.
 
 ---
 
@@ -137,7 +140,7 @@ public partial class GeneratedValidator
 // Usage
 var validator = new GeneratedValidator();
 bool isValid = GeneratedValidator.UserValidation.ValidateRequired(user);
-// ~100x faster than reflection!
+// Szybkość trzeba zmierzyć dla wygenerowanego kodu i scenariusza
 ```
 
 ---
@@ -327,7 +330,7 @@ public class Config
 
 ---
 
-## 📈 Benchmark Results (Real Data)
+## 📈 Przykładowa tabela benchmarku (ilustracyjna)
 
 ```
 Benchmark: Getting 1 attribute from 1000 types
@@ -335,9 +338,9 @@ Benchmark: Getting 1 attribute from 1000 types
 Method                        |    Time    |  Memory  | Notes
 ------------------------------|------------|----------|------------
 Direct GetCustomAttribute     | 1000ms     |   4MB    | No caching
-Cached (Dictionary)           |   2ms      |   8MB    | 500x faster!
+Cached (Dictionary)           |   2ms      |   8MB    | przykład
 IsDefined check               |  300ms     |   1MB    | Faster than GetCustomAttribute
-Compiled expression           |   1ms      |   2MB    | ~1000x faster
+Compiled expression           |   1ms      |   2MB    | przykład
 Source-generated code         | <0.1ms     |   0KB    | Compile-time, no cache needed
 
 Conclusion: Cache or generate at compile-time!
@@ -409,7 +412,8 @@ Conclusion: Cache or generate at compile-time!
 - **Benchmarks** aby mierzyć improvements
 - **AOT-friendly** code z DynamicallyAccessedMembers
 
-**Never premature optimize, but always cache reflection!**
+**Nie optymalizuj przed pomiarem. Cache'uj refleksję wtedy, gdy profilowanie
+wykaże powtarzalny koszt i gdy lifetime cache jest kontrolowany.**
 
 ---
 

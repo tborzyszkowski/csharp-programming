@@ -6,6 +6,11 @@
 
 **Part 2** = zaawansowane scenariusze: hierarchie, kompozycja, warunkowość, złożone pattern.
 
+Zaawansowany atrybut nadal jest tylko metadanymi. „Warunkowy” atrybut nie
+wyłącza automatycznie metody, a `[RequiresPermission]` nie tworzy granicy
+bezpieczeństwa bez kodu, który go odczyta. Traktuj atrybuty jako deklaracje
+dla jednego, dobrze zdefiniowanego mechanizmu.
+
 ---
 
 ## 🔗 Hierarchia Atrybutów - Inheritance
@@ -35,7 +40,7 @@ public class AdvancedDocumentationAttribute : BaseDocumentationAttribute
     Version = "2.0")]
 public class User { }
 
-// Czytaj bazowy atrybut
+// Czytaj bazowy atrybut; wynik może być AdvancedDocumentationAttribute
 var baseAttr = typeof(User).GetCustomAttribute<BaseDocumentationAttribute>();
 Console.WriteLine(baseAttr?.Description);  // "User class"
 ```
@@ -45,7 +50,7 @@ Console.WriteLine(baseAttr?.Description);  // "User class"
 ## 🏛️ Composition Over Inheritance
 
 ```csharp
-// Nie dziedzicz - komponuj!
+// Nie dziedzicz - komponuj niezależne metadane
 
 [AttributeUsage(AttributeTargets.Class)]
 public class AuthorAttribute : Attribute
@@ -89,7 +94,7 @@ Console.WriteLine($"License: {license?.License}");
 ## 🔀 Conditional Attributes - Warunkowość
 
 ```csharp
-// Atrybut, który stosuje się tylko pod warunkami
+// Atrybut opisuje warunek; sam nie wykonuje warunkowej kompilacji
 
 [AttributeUsage(AttributeTargets.Method)]
 public class PerformanceRequirementAttribute : Attribute
@@ -115,6 +120,11 @@ public class DataService
     public void LegacyMethod() { }
 }
 ```
+
+Jeśli warunek ma być rozstrzygany przez kompilator, użyj symboli kompilacji,
+`ConditionalAttribute` albo source generatora. Jeśli ma być rozstrzygany
+w runtime, napisz jawny reader/handler i zdefiniuj zachowanie dla braku lub
+konfliktu atrybutów.
 
 ---
 
@@ -309,7 +319,7 @@ public class MetadataBuilder
 ## 🎪 Attribute Scope & Targets Validation
 
 ```csharp
-// Waliduj, że atrybut jest użyty poprawnie
+// Waliduj dodatkowe reguły semantyczne, których AttributeUsage nie sprawdza
 
 [AttributeUsage(AttributeTargets.Method | AttributeTargets.Property)]
 public class CacheableAttribute : Attribute
@@ -363,7 +373,7 @@ public class AttributeUsageValidator
 ## 🔐 Security Attributes
 
 ```csharp
-// Atrybuty do kontroli dostępu
+// Deklaracje odczytywane przez osobną warstwę authorization
 
 [AttributeUsage(AttributeTargets.Method | AttributeTargets.Class)]
 public class RequiresPermissionAttribute : Attribute
