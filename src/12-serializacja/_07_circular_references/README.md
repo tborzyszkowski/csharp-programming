@@ -18,6 +18,11 @@ a.Next = b;
 b.Next = a;  // ← Cycle: A → B → A
 ```
 
+Cykl jest tylko jednym przypadkiem grafu. Nawet bez cyklu ta sama instancja
+może wystąpić w kilku miejscach. Trzeba więc zdecydować, czy wynik ma
+zachować **tożsamość referencji**, czy tylko wartości. To decyzja kontraktu,
+nie wyłącznie optymalizacji.
+
 ### Serialization Challenge
 
 ```
@@ -94,7 +99,7 @@ var json = JsonSerializer.Serialize(new[] { nodeA, nodeB });
 
 // Deserialize and reconstruct:
 var nodes = JsonSerializer.Deserialize<Node[]>(json);
-var nodeMap = nodes.ToDictionary(n => n.Id);
+var nodeMap = nodes!.ToDictionary(n => n.Id);
 foreach (var node in nodes)
 {
     if (node.NextId.HasValue)
@@ -102,9 +107,34 @@ foreach (var node in nodes)
 }
 ```
 
+Model ID jest często najlepszy dla API: JSON jest prosty, relacje są jawne,
+a klient może walidować brakujące lub duplikowane identyfikatory. Po
+deserializacji trzeba osobno odbudować referencje i sprawdzić, czy każdy
+`NextId` istnieje.
+
+### Wbudowane opcje System.Text.Json
+
+Dla prostych grafów można użyć śledzenia referencji:
+
+```csharp
+var options = new JsonSerializerOptions
+{
+    ReferenceHandler = ReferenceHandler.Preserve
+};
+
+var json = JsonSerializer.Serialize(a, options);
+var restored = JsonSerializer.Deserialize<Node>(json, options);
+```
+
+`Preserve` dodaje metadane `$id`/`$ref`, więc format staje się zależny od
+System.Text.Json. `ReferenceHandler.IgnoreCycles` zamiast tego pomija
+referencje tworzące cykl - wynik może utracić część grafu. Wybierz `Preserve`,
+ID albo DTO z `JsonIgnore` świadomie; pominięcie relacji nie jest równoważne
+z ich zapisaniem.
+
 ---
 
-## ✅ Rozwiązanie 3: JSON Converter with Reference Tracking
+## ✅ Rozwiązanie 3: Własny JSON Converter z referencjami
 
 ```csharp
 public class GraphNode
@@ -148,6 +178,11 @@ public class GraphNodeConverter : JsonConverter<GraphNode>
     }
 }
 ```
+
+Własny konwerter jest trudny: musi poprawnie zapisać strukturę JSON,
+obsłużyć `$id`/`$ref`, odczyt, błędy i cykl życia stanu. Nie przechowuj mapy
+referencji jako statycznego stanu między niezależnymi serializacjami. Zwykle
+bezpieczniej użyć `ReferenceHandler` albo modelu z identyfikatorami.
 
 ---
 
@@ -336,7 +371,9 @@ public class LazyNode
 - ✅ Ignore Back References ([JsonIgnore])
 - ✅ Custom JSON Converter (full control)
 
-**Best Practice:** Always use `[JsonIgnore]` na back references!
+**Best Practice:** wybierz jawnie między `ReferenceHandler`, identyfikatorami
+i `[JsonIgnore]` na back-reference. `JsonIgnore` jest właściwe tylko wtedy,
+gdy relacja zwrotna nie należy do kontraktu danych.
 
 ---
 

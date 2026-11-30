@@ -168,7 +168,8 @@ public class DateTimeConverter : JsonConverter<DateTime>
     
     public override DateTime Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
-        var dateStr = reader.GetString();
+        var dateStr = reader.GetString()
+            ?? throw new JsonException("Date must be a string");
         return DateTime.ParseExact(dateStr, Format, CultureInfo.InvariantCulture);
     }
     

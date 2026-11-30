@@ -2,7 +2,10 @@
 
 ## 📝 Czym jest XML Serialization?
 
-**XML Serialization** = konwersja obiektu na dokument XML (humanReadable, structured).
+**XML Serialization** = konwersja obiektu na dokument XML (czytelny dla
+człowieka i strukturalny). `XmlSerializer` serializuje przede wszystkim
+publiczne właściwości/pola oraz wymaga modelu, który da się odtworzyć z XML;
+nie zapisuje automatycznie prywatnego stanu obiektu.
 
 ```csharp
 public class Person
@@ -15,9 +18,8 @@ var person = new Person { Name = "Alice", Age = 30 };
 
 // Serializacja do XML
 var serializer = new XmlSerializer(typeof(Person));
-var writer = new StreamWriter("person.xml");
+using var writer = new StreamWriter("person.xml");
 serializer.Serialize(writer, person);
-writer.Close();
 
 // Wynik:
 // <?xml version="1.0"?>
@@ -37,13 +39,19 @@ writer.Close();
 4. **Attributes Control** - [XmlElement], [XmlAttribute], [XmlIgnore]
 5. **Versioning** - Łatwo dodać nowe pola
 
+Dodanie elementu zwykle jest kompatybilne ze starszym czytnikiem, który go
+zignoruje, ale usunięcie/zmiana nazwy lub typu może złamać odbiorców. XML
+warto traktować jako kontrakt: stabilizuj nazwy, namespace, wymagane elementy
+i testuj stare dokumenty.
+
 ---
 
 ## ❌ Wady XmlSerializer
 
 1. **Duży rozmiar** - Redundantne tagi
 2. **Powolny** - Reflection overhead
-3. **Performance** - ~10x wolniej niż JSON
+3. **Performance** - często większy narzut niż kompaktowy JSON, ale zależy to
+   od modelu, rozmiaru i opcji
 4. **XML overhead** - `<Name>` + `</Name>` = 17 bajtów vs "name": 6 bajtów
 
 ---
@@ -136,6 +144,11 @@ using var writer = XmlWriter.Create("person.xml", settings);
 new XmlSerializer(typeof(Person)).Serialize(writer, person);
 ```
 
+`XmlWriterSettings` kontroluje zapis, nie waliduje automatycznie danych
+biznesowych. Jeśli dokument pochodzi z zewnątrz, rozważ limit rozmiaru,
+bezpieczne ustawienia `XmlReaderSettings` i walidację XSD tylko wtedy, gdy jest
+potrzebna.
+
 ---
 
 ## 🔐 Ograniczenia
@@ -148,7 +161,7 @@ public class Node
     public Node? Parent { get; set; }  // ❌ XmlSerializer nie obsługuje
 }
 
-// Error: Type node cannot be serialized
+// Bezpośredni back-reference może prowadzić do cyklu lub niepożądanego grafu
 ```
 
 **Rozwiązanie:** Użyć `[XmlIgnore]` na backref lub użyć ID zamiast bezpośredniej referencji.
@@ -161,7 +174,7 @@ public class Dog : Animal { }
 
 public class Zoo
 {
-    [XmlElement(typeof(Dog))]  // Jawnie zadeklaruj typy pochodne
+    [XmlElement("Dog", typeof(Dog))]  // Jawnie zadeklaruj typ pochodny
     public List<Animal> Animals { get; set; }
 }
 ```
@@ -191,7 +204,8 @@ var person = new Person { Name = "Alice", Age = 30 };
 ```
 **Rozmiar:** 26 bajtów
 
-**Różnica:** XML = **3.7x większy** dla małych obiektów!
+Rozmiar zależy od nazw, namespace, deklaracji XML i formatowania. Nie używaj
+jednego przykładowego stosunku jako ogólnej reguły.
 
 ---
 
@@ -238,12 +252,13 @@ Assert.AreEqual(person.Age, restored.Age);
 Serialization time for 1000 objects:
 
 BinaryFormatter: 50ms
-XmlSerializer:   500ms (10x slower!)
+XmlSerializer:   500ms (przykład)
 System.Text.Json: 50ms
 Source Generated: 10ms
 ```
 
-**Podsumowanie:** XML jest ~10x wolniej niż binarne lub JSON!
+**Podsumowanie:** XML często ma większy rozmiar i narzut niż JSON/binary, ale
+konkretną różnicę trzeba zmierzyć dla własnego kontraktu.
 
 ---
 
@@ -256,10 +271,11 @@ Source Generated: 10ms
 - Test round-trip serialization
 
 ❌ Nie rób:
-- Nie używaj XML dla API (JSON jest standard)
+- Nie wybieraj XML ani JSON wyłącznie na podstawie szybkości - sprawdź wymóg
+  interoperacyjności i istniejący kontrakt
 - Nie ignoruj performance (XML duży)
 - Nie serializuj circular refs bez obsługi
-- Nie serializuj bez atrybutów kontrolnych
+- Nie zakładaj, że atrybuty zastępują walidację danych wejściowych
 
 ---
 
@@ -279,7 +295,7 @@ Source Generated: 10ms
 - ✅ Standardowy format
 - ✅ Atrybuty `[XmlElement]`, `[XmlAttribute]`
 - ❌ Duży rozmiar
-- ❌ Powolny (~10x vs JSON)
+- ❌ Często większy narzut niż JSON, ale różnicę trzeba zmierzyć
 - ⚠️ Brak wsparcia circular refs
 
 **Czasem używany:** Konfiguracyjne pliki, starsze systemy, SOAP, dokumenty biznesowe

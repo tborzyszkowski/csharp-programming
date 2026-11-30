@@ -27,16 +27,14 @@ public class Zoo
 }
 ```
 
-### Solution 1: [JsonDerivedType]
+### Solution 1: `[JsonDerivedType]`
 
 ```csharp
+[JsonPolymorphic(TypeDiscriminatorPropertyName = "$type")]
 [JsonDerivedType(typeof(Dog), "dog")]
 [JsonDerivedType(typeof(Cat), "cat")]
 public class Animal
 {
-    [JsonPropertyName("type")]
-    public string Type { get; set; }
-    
     public string Name { get; set; }
 }
 
@@ -45,8 +43,8 @@ public class Cat : Animal { ... }
 
 // JSON Output:
 // [
-//   {"type":"dog","name":"Buddy","breed":"Labrador"},
-//   {"type":"cat","name":"Whiskers","color":"Orange"}
+//   {"$type":"dog","name":"Buddy","breed":"Labrador"},
+//   {"$type":"cat","name":"Whiskers","color":"Orange"}
 // ]
 ```
 
@@ -60,7 +58,7 @@ public class AnimalConverter : JsonConverter<Animal>
         using var doc = JsonDocument.ParseValue(ref reader);
         var root = doc.RootElement;
         
-        var type = root.GetProperty("type").GetString();
+        var type = root.GetProperty("$type").GetString();
         
         return type switch
         {
@@ -74,7 +72,7 @@ public class AnimalConverter : JsonConverter<Animal>
     {
         writer.WriteStartObject();
         
-        writer.WriteString("type", value.GetType().Name.ToLower());
+        writer.WriteString("$type", value.GetType().Name.ToLower());
         writer.WriteString("name", value.Name);
         
         if (value is Dog dog)
@@ -178,6 +176,11 @@ public class Person
 // V2 Object: { Name, Email, Phone=null, Address=null }
 ```
 
+Dodanie opcjonalnego pola jest zwykle kompatybilne wstecz. Zmiana znaczenia
+pola, jednostki, enumu albo wymaganej właściwości może być zmianą łamiącą.
+`JsonExtensionData` przechowuje nieznane pola, ale nie rozwiązuje migracji
+semantycznej ani walidacji.
+
 ### Handling Removed Fields
 
 ```csharp
@@ -227,12 +230,13 @@ public class Person
 ## 🔐 Type Discriminator Pattern
 
 ```csharp
+[JsonPolymorphic(TypeDiscriminatorPropertyName = "$type")]
 [JsonDerivedType(typeof(AdminUser), "admin")]
 [JsonDerivedType(typeof(RegularUser), "user")]
 [JsonDerivedType(typeof(GuestUser), "guest")]
 public abstract class User
 {
-    [JsonPropertyName("$type")]  // Discriminator
+    [JsonIgnore]                 // Discriminator generuje serializer
     public abstract string Type { get; }
     
     public string Username { get; set; }
@@ -258,7 +262,8 @@ public class AdminUser : User
 | V2 App  | ✅      | ✅      | ❌      |
 | V3 App  | ✅      | ✅      | ✅      |
 
-**Best Practice:** Always support reading N-1 versions
+**Best Practice:** obsługuj co najmniej poprzedni kontrakt, jeśli jest to
+wymagane przez klientów, i testuj migrację rzeczywistymi payloadami.
 
 ---
 

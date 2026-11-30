@@ -15,6 +15,22 @@ Kompleksowy kurs serializacji danych w C# obejmujący:
 - Zaawansowane scenariusze (circular references, versioning, security)
 - Performance i best practices
 
+### Najważniejszy model mentalny
+
+Serializacja nie jest „zapisem obiektu 1:1”. Jest mapowaniem **grafu obiektów**
+na kontrakt danych: format, nazwy pól, typy, wartości domyślne, identyfikatory
+referencji i reguły wersjonowania. Deserializacja tworzy nowy graf na podstawie
+tego kontraktu - nie przywraca automatycznie wszystkich szczegółów procesu,
+stanu runtime, locków, uchwytów plików ani zależności DI.
+
+Przed wyborem formatu odpowiedz:
+
+1. Czy dane mają być czytelne dla człowieka?
+2. Czy odbiorcą jest inny język/platforma?
+3. Czy potrzebujesz kompatybilności wstecz/naprzód?
+4. Czy dane są niezaufane?
+5. Czy ważniejszy jest rozmiar, latency, throughput czy łatwość debugowania?
+
 ---
 
 ## 🎯 10 Tematów Nauki
@@ -33,6 +49,44 @@ Kompleksowy kurs serializacji danych w C# obejmujący:
 | 🔟 | **Performance & Security** | Benchmarking, security concerns, best practices | 50 min |
 
 **Razem: ~470 minut (~8 godzin nauki)**
+
+| Temat | README |
+|---|---|
+| 1 | [_01_serialization_concepts](_01_serialization_concepts/README.md) |
+| 2 | [_02_serialization_history](_02_serialization_history/README.md) |
+| 3 | [_03_xml_serialization](_03_xml_serialization/README.md) |
+| 4 | [_04_binary_serialization](_04_binary_serialization/README.md) |
+| 5 | [_05_json_serialization](_05_json_serialization/README.md) |
+| 6 | [_06_custom_serialization](_06_custom_serialization/README.md) |
+| 7 | [_07_circular_references](_07_circular_references/README.md) |
+| 8 | [_08_advanced_features](_08_advanced_features/README.md) |
+| 9 | [_09_protocol_buffers](_09_protocol_buffers/README.md) |
+| 10 | [_10_performance_security](_10_performance_security/README.md) |
+
+### Powiązania z wcześniejszymi modułami
+
+- [Moduł 07](../07-interfejsy_abstrakcje/README.md) dostarcza podstaw klas,
+  interfejsów, właściwości i rzutowania.
+- [Moduł 08](../08-kolecje_generyczne/README.md) jest potrzebny do rozumienia
+  kolekcji, grafów i LINQ używanych w payloadach.
+- [Moduł 11](../11-async/README.md) pokazuje asynchroniczne I/O i streaming,
+  które są używane przy dużych plikach i komunikacji sieciowej.
+
+### Nawigacja
+
+| Przejdź do | Link |
+|---|---|
+| Temat 1 | [_01_serialization_concepts](_01_serialization_concepts/README.md) |
+| Temat 2 | [_02_serialization_history](_02_serialization_history/README.md) |
+| Temat 3 | [_03_xml_serialization](_03_xml_serialization/README.md) |
+| Temat 4 | [_04_binary_serialization](_04_binary_serialization/README.md) |
+| Temat 5 | [_05_json_serialization](_05_json_serialization/README.md) |
+| Temat 6 | [_06_custom_serialization](_06_custom_serialization/README.md) |
+| Temat 7 | [_07_circular_references](_07_circular_references/README.md) |
+| Temat 8 | [_08_advanced_features](_08_advanced_features/README.md) |
+| Temat 9 | [_09_protocol_buffers](_09_protocol_buffers/README.md) |
+| Temat 10 | [_10_performance_security](_10_performance_security/README.md) |
+| Poprzedni moduł | [11-async](../11-async/README.md) |
 
 ---
 
@@ -128,6 +182,12 @@ File.WriteAllBytes("person.dat", data);
 var restored = Deserialize<Person>(data);
 ```
 
+W praktyce serializator musi podjąć decyzje dotyczące konstruktorów,
+właściwości, pól, wartości `null`, polimorfizmu i referencji. Dwa różne
+serializatory mogą otrzymać ten sam obiekt, ale wygenerować niekompatybilne
+formaty. Dlatego format zapisany na dysku lub wysłany przez sieć jest
+kontraktem, który trzeba wersjonować.
+
 ### Object Graph
 
 **Graf obiektów** - struktura pamięci z wszystkimi referencjami:
@@ -144,7 +204,9 @@ Person
         └── string Name
 ```
 
-**Algorytm:** Depth-First Search (DFS) lub Breadth-First Search (BFS)
+**Algorytm:** implementacja może używać DFS, BFS lub własnego mechanizmu
+identyfikatorów referencji. Sam wybór DFS/BFS nie rozwiązuje cykli - potrzebny
+jest zbiór odwiedzonych obiektów albo tabela `object -> id`.
 
 ---
 
@@ -158,6 +220,11 @@ Person
 | **Protocol Buffers** | gRPC, performance | ✅ Fastest | ❌ No | ✅ Plugin |
 | **MessagePack** | Binary, compact | ✅ Fast | ❌ No | ✅ Package |
 | **YAML** | Config, human | Average | ✅ Yes | ⚠️ Package |
+
+Wartości wydajności są zależne od modelu, rozmiaru danych, opcji, runtime'u
+i sposobu pomiaru. Nie traktuj tabeli jako rankingu dla każdego przypadku.
+Najpierw wybierz format zgodny z kontraktem i bezpieczeństwem, a dopiero potem
+zmierz reprezentatywny scenariusz.
 
 ---
 
@@ -180,6 +247,10 @@ Person
 > **Performance:** Różne formaty mają różne charakterystyki. Benchmarkuj!
 
 > **Circular References:** Mogą powodować infinite loops. Wymaga specjalnej obsługi.
+
+> **Validation:** poprawny składniowo JSON/XML nie musi być poprawny domenowo.
+> Deserializację traktuj jak wejście z zewnątrz: waliduj zakresy, wymagane pola,
+> rozmiar payloadu i uprawnienia.
 
 ---
 

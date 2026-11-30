@@ -29,13 +29,18 @@ stream.Close();
 var restored = (Person)bf.Deserialize(File.OpenRead("person.bin"));
 ```
 
-**Charakterystyka:**
-- ✅ Proste - `[Serializable]` + BinaryFormatter
-- ✅ Kompaktowe - mały rozmiar danych
-- ✅ Obsługa wszystkich typów
-- ❌ **DEPRECATED w .NET 5+** - security risks!
-- ❌ Tylko .NET ecosystem
-- ❌ Brak wersjonowania
+**Charakterystyka historyczna:**
+- ✅ Proste w starym .NET Framework - `[Serializable]` + `BinaryFormatter`
+- ✅ Potrafiło zapisać wiele szczegółów grafu CLR
+- ❌ **Nie używaj dla nowych danych** - format jest niebezpieczny przy
+  niezaufanym wejściu i nie jest przenośnym kontraktem
+- ❌ Silne związanie z .NET, typami i nazwami assembly
+- ❌ Trudna, krucha ewolucja wersji
+
+W nowoczesnym .NET `BinaryFormatter` jest wycofany/wyłączony, a próby użycia
+mogą kończyć się `PlatformNotSupportedException`. Ten przykład jest wyłącznie
+kontekstem historycznym - nie uruchamiaj go na danych z sieci ani plikach
+pochodzących od użytkownika.
 
 ### XmlSerializer - Alternatywa
 
@@ -96,7 +101,8 @@ public class Person
 **Innowacje:**
 - ✅ Atrybuty - `[DataContract]`, `[DataMember]`
 - ✅ Kontrol nad polami
-- ✅ WCF automatycznie wybiera format (XML/JSON)
+- ✅ WCF używał głównie kontraktów XML przez `DataContractSerializer`; JSON
+  wymagał odpowiedniego endpointu/formattera
 - ❌ Konfiguracja złożona
 
 ---
@@ -170,7 +176,7 @@ var restored = JsonSerializer.Deserialize<Person>(json);
 ### Source Generators & Trimming
 
 ```csharp
-// .NET 5 (2020) - Compile-time serialization
+// Nowoczesny .NET - compile-time serialization
 [JsonSourceGenerationOptions(
     PropertyNamingPolicy = JsonNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(Person))]
@@ -188,7 +194,7 @@ var json = JsonSerializer.Serialize(person,
 - ✅ Source trimming possible
 - ✅ Native compilation ready
 
-### Protokoł Buffers Integration
+### Protocol Buffers Integration
 
 ```csharp
 // .NET 5+ - Protocol Buffers standardowy
@@ -316,26 +322,22 @@ Adoption %
 
 ---
 
-## 📈 Format Adoption (Current 2024-2026)
+## 📈 Jak czytać „adopcję” formatów?
 
-### Web APIs
-- **92%** - JSON (REST, GraphQL)
-- **5%** - Protocol Buffers (gRPC)
-- **3%** - Other
+Nie ma jednego wiarygodnego procentowego rankingu dla wszystkich aplikacji.
+Wybór zależy od granicy systemu:
 
-### Microservices
-- **65%** - JSON
-- **30%** - Protocol Buffers
-- **5%** - MessagePack
+- JSON dominuje w publicznych REST API i integracjach wymagających czytelności;
+- Protocol Buffers jest częsty w gRPC i kontrolowanych połączeniach
+  między usługami;
+- XML pozostaje ważny w SOAP, dokumentach i starszych integracjach;
+- formaty binarne są dobierane pod konkretny kontrakt, rozmiar i latency.
 
-### Data Storage
-- **70%** - JSON
-- **20%** - Protocol Buffers
-- **10%** - Binary formats
+Nie traktuj przykładowych procentów jako danych pomiarowych dla projektu.
 
 ---
 
-## 🛠️ Rekomendacje Dzisiaj (2024+)
+## 🛠️ Rekomendacje Dzisiaj
 
 ### ✅ USE
 - **System.Text.Json** - Default choice
@@ -344,8 +346,8 @@ Adoption %
 
 ### ⚠️ AVOID
 - **BinaryFormatter** - Security risk!
-- **XmlSerializer** - Performance concern
-- **DataContractSerializer** - Legacy
+- XML/`DataContractSerializer` tylko dlatego, że są starsze; wybór zależy od
+  kontraktu i interoperacyjności
 
 ### 🚀 FUTURE
 - **Source Generators** - Next wave
@@ -367,11 +369,11 @@ Adoption %
 
 Serializacja w .NET przeszła 5 faz:
 
-1. **2002** - BinaryFormatter (simple, unsafe)
+1. **2002** - BinaryFormatter (simple, unsafe, historyczny)
 2. **2003** - XmlSerializer (readable, slow)
 3. **2006** - WCF [DataContract] (structured)
 4. **2019** - System.Text.Json (fast, modern)
-5. **2020+** - Source Generators (zero-cost)
+5. **.NET 6+** - Source Generators (mniej reflection, AOT/trimming)
 
 **Dzisiaj:** Przeważnie JSON dla API, Protocol Buffers dla performance.
 

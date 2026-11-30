@@ -174,16 +174,17 @@ void TraverseDFS(object obj, List<string> order)
     order.Add($"Exit {type.Name}");
 }
 
-void SerializeWithCycleDetection(Node node, HashSet<Node> visited, int depth)
+void SerializeWithCycleDetection(Node? node, HashSet<Node> visited, int depth)
 {
-    if (node == null || visited.Contains(node))
+    if (node is null)
+        return;
+
+    if (!visited.Add(node))
     {
-        if (visited.Contains(node))
-            Console.WriteLine($"    {"  ".PadRight(depth * 2)}(Cycle detected - skip)");
+        Console.WriteLine($"    {"  ".PadRight(depth * 2)}(Cycle detected - skip)");
         return;
     }
-    
-    visited.Add(node);
+
     Console.WriteLine($"    {"  ".PadRight(depth * 2)}Node: {node.Name}");
     
     SerializeWithCycleDetection(node.Next, visited, depth + 1);

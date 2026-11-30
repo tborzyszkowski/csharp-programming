@@ -7,6 +7,11 @@
 Protocol Buffers (protobuf) = Binary serialization format by Google
 
 ```
+
+`protobuf-net` z atrybutami jest jedną z implementacji protobuf w .NET.
+Alternatywnie generuje się klasy z pliku `.proto`. Nie mieszaj bez planu
+atrybutów `protobuf-net` i kontraktu gRPC - sprawdź, kto jest właścicielem
+schematu.
 Created: 2008
 Language: Language-agnostic
 Use Cases: gRPC, microservices, high-performance APIs
@@ -30,12 +35,12 @@ Adoption: Google, Uber, Square, Dropbox
 
 ## 🎯 Protobuf Benefits
 
-✅ **Compact Binary Format** (30% size of JSON)  
+✅ **Compact Binary Format** (często mniejszy od JSON, zależnie od danych)
 ✅ **Forward/Backward Compatible** (version safe)  
-✅ **Fast Serialization** (5-10x faster than JSON)  
+✅ **Fast Serialization** (wynik zależy od modelu i implementacji)
 ✅ **Strongly Typed** (compile-time safety)  
 ✅ **Language Agnostic** (works with many languages)  
-✅ **Zero-Copy Reads** (efficient parsing)  
+✅ **Efektywne odczyty** (format nie wymusza jednak zero-copy w każdym API)
 
 ---
 
@@ -71,10 +76,17 @@ message Person {
   string email = 3;     // Field number 3 (never change!)
 }
 
-// Why numbers?
-// - Backward compatibility (if you rename fields, number stays same)
-// - Compact binary encoding (numbers are smaller than names)
+// Dlaczego numery?
+// - kompatybilność: nazwa może się zmienić, numer pola pozostaje kontraktem
+// - kompaktowe kodowanie: wire format używa numerów zamiast nazw
 ```
+
+Numer pola jest częścią publicznego schematu. Nie zmieniaj go i nie używaj
+ponownie po usunięciu pola; zastosuj `reserved`. Dodanie pola jest zwykle
+bezpieczne, bo starszy odbiorca je zignoruje, a nowy użyje wartości domyślnej
+dla brakującego pola. „Brak” i wartość domyślna (np. `0`) nie zawsze są
+rozróżnialne - użyj `optional`, wrappera albo osobnego statusu, gdy ma to
+znaczenie.
 
 ### Wire Types
 
@@ -327,12 +339,14 @@ message Person {
 
 **Kluczowe cechy:**
 - ✅ Compact binary format (30% JSON size)
-- ✅ Fast serialization (5-10x faster)
+- ✅ Często szybka serializacja; wynik zależy od danych i implementacji
 - ✅ Version safe (forward/backward compat)
 - ✅ Language agnostic
 - ✅ gRPC ecosystem
 
-**Best Practice:** Use for performance-critical systems!
+**Best Practice:** używaj, gdy potrzebujesz stabilnego schematu, interoperacyjności
+i małego payloadu; nie wybieraj go wyłącznie na podstawie ogólnych rankingów
+wydajności.
 
 ---
 

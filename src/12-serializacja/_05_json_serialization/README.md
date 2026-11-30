@@ -2,7 +2,10 @@
 
 ## 📋 Czym jest JSON Serialization?
 
-**JSON Serialization** = konwersja obiektu do formatu JSON (JavaScript Object Notation).
+**JSON Serialization** = konwersja obiektu do tekstu JSON (JavaScript Object
+Notation), a następnie - jeśli trzeba - do bajtów UTF-8. JSON opisuje dane,
+nie zachowanie obiektu: metody, eventy, uchwyty i zależności nie są częścią
+zwykłego kontraktu.
 
 ```csharp
 public class Person
@@ -32,6 +35,10 @@ var restored = JsonSerializer.Deserialize<Person>(json);
 5. **Safe** - No auto-invocation (unlike BinaryFormatter)
 6. **Compact** - Mniej verbose niż XML
 7. **Versioning** - Łatwo dodać nowe pola
+
+Dodanie opcjonalnego pola zwykle jest kompatybilne wstecz, ale zmiana nazwy,
+typu, znaczenia `null` albo formatu daty może złamać klienta. Ustal kontrakt
+JSON, wersjonowanie endpointu i politykę nieznanych pól.
 
 ---
 
@@ -73,6 +80,11 @@ var options = new JsonSerializerOptions
 var json = JsonSerializer.Serialize(person, options);
 ```
 
+`JsonSerializerOptions` jest konfiguracją kontraktu - najlepiej utworzyć ją
+raz i współdzielić, zamiast mieszać różne polityki nazewnictwa w jednej
+aplikacji. `PropertyNameCaseInsensitive` pomaga w odczycie, ale nie zmienia
+nazw emitowanych przy zapisie.
+
 ### Atrybuty
 
 ```csharp
@@ -108,6 +120,10 @@ var person = new Person { Name = "Alice", Age = null };
 var json = JsonSerializer.Serialize(person, options);
 // {"Name":"Alice"} - Age omitted because null
 ```
+
+Ten przykład wymaga `int? Age`; dla `int` wartość `null` nie jest poprawna.
+Ignorowanie `null` przy zapisie nie oznacza, że pole jest opcjonalne przy
+odczycie - wymaganie trzeba wyrazić osobnym kontraktem/atrybutem i walidacją.
 
 ### Date/Time Formatting
 
@@ -172,7 +188,7 @@ var person = new Person { Name = "Alice", Age = 30 };
 var json = JsonSerializer.Serialize(person, AppJsonSerializerContext.Default.Person);
 ```
 
-**Zaletę Source Generators:**
+**Zalety Source Generators:**
 - ✅ Zero reflection at runtime
 - ✅ AOT (Ahead-of-Time) compatible
 - ✅ Trimming safe (for smaller apps)
@@ -246,7 +262,7 @@ var json = JsonSerializer.Serialize(person);
 
 ## ⚡ Performance
 
-### Round-Trip Benchmark (10,000 objects)
+### Przykładowy round-trip (liczby ilustracyjne)
 
 ```
 Format              Serialize   Deserialize   Total
@@ -258,7 +274,8 @@ Custom Binary       20ms        25ms          45ms
 Protocol Buffers    12ms        15ms          27ms
 ```
 
-**System.Text.Json** jest wystarczająco szybki i wbudowany!
+**System.Text.Json** jest wbudowany i często wystarczająco szybki; własny
+benchmark musi używać tego samego modelu, opcji, runtime'u i rozmiaru danych.
 
 ---
 
@@ -267,28 +284,32 @@ Protocol Buffers    12ms        15ms          27ms
 ### Sending Data
 
 ```csharp
+// W aplikacji użyj współdzielonego HttpClient/IHttpClientFactory
 using var httpClient = new HttpClient();
 var person = new Person { Name = "Alice", Age = 30 };
 
 var json = JsonSerializer.Serialize(person);
 var content = new StringContent(json, Encoding.UTF8, "application/json");
 var response = await httpClient.PostAsync("https://api.example.com/people", content);
+response.EnsureSuccessStatusCode();
 ```
 
 ### Receiving Data
 
 ```csharp
 var response = await httpClient.GetAsync("https://api.example.com/people/1");
+response.EnsureSuccessStatusCode();
 var json = await response.Content.ReadAsStringAsync();
 
-var person = JsonSerializer.Deserialize<Person>(json);
+var person = JsonSerializer.Deserialize<Person>(json)
+    ?? throw new JsonException("Missing person payload");
 ```
 
 ---
 
 ## 🔐 Security Considerations
 
-### ✅ Safe by Default
+### ✅ Bezpieczniejszy domyślny model
 
 ```csharp
 // System.Text.Json is safe
@@ -296,17 +317,21 @@ var json = "{}";  // Untrusted
 var obj = JsonSerializer.Deserialize<Person>(json);  // Safe!
 ```
 
-**Why safe?**
-- No auto-invocation of methods
-- Requires explicit type `<T>`
-- No reflection-based attacks
+**Dlaczego jest bezpieczniejszy niż BinaryFormatter?**
+- nie odtwarza dowolnego typu z metadanych payloadu;
+- typ docelowy jest znany kodowi (`Deserialize<T>` lub metadata context);
+- nie wywołuje metod biznesowych tylko dlatego, że dane je zawierają.
+
+Nie oznacza to automatycznej walidacji ani odporności na DoS. Nadal ograniczaj
+rozmiar wejścia, waliduj wartości, kontroluj polimorfizm i nie rejestruj
+niezaufanych konwerterów.
 
 ### ⚠️ Nullable Reference Types
 
 ```csharp
 public class Person
 {
-    [JsonRequired]  // Must be present in JSON
+    [JsonRequired]  // Wymagane przy deserializacji (nowszy .NET)
     public string Name { get; set; } = "";
     
     public string? Email { get; set; }  // Optional

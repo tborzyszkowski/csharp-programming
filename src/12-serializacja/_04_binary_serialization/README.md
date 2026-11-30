@@ -21,12 +21,12 @@ File.WriteAllBytes("person.bin", data);
 
 ---
 
-## ⚠️ BinaryFormatter - DEPRECATED!
+## ⚠️ BinaryFormatter - wycofany i niebezpieczny
 
 ### Historia
 
 ```csharp
-// .NET 2002-2020 (18 lat)
+// Historyczny .NET Framework
 [Serializable]
 public class Person
 {
@@ -35,8 +35,8 @@ public class Person
 }
 
 var bf = new BinaryFormatter();
-bf.Serialize(stream, person);        // ❌ DEPRECATED since .NET 5
-bf.Deserialize(stream);              // ❌ Security risk!
+bf.Serialize(stream, person);        // ❌ nie używaj w nowych aplikacjach
+bf.Deserialize(stream);              // ❌ nie używaj na niezaufanych danych
 ```
 
 ### Czemu Deprecated?
@@ -53,12 +53,10 @@ bf.Deserialize(stream);              // ❌ Security risk!
 // 2. Deserializer obeys (RCE!)
 // 3. Your data is compromised
 
-// Timeline:
-// 2017: CVE-2017-9822 (first major RCE)
-// 2019: More vulnerabilities discovered
-// 2020: Deprecated in .NET 5
-// 2021: Disabled by default
-// 2023: Removed completely in .NET 8+
+W nowoczesnych wersjach .NET API jest wycofane/wyłączone, a użycie może kończyć
+się `PlatformNotSupportedException`. Nie próbuj omijać tego ograniczenia przez
+własne bindery typów - problemem jest sam model deserializacji oparty na
+metadanych i grafach typów, nie tylko konkretna opcja.
 ```
 
 ### Security Risk Example
@@ -72,8 +70,8 @@ byte[] maliciousData = GetFromNetwork();  // From attacker!
 var restored = bf.Deserialize(maliciousData);
 // ❌ Attacker can execute arbitrary code!
 
-// Why? BinaryFormatter auto-invokes methods during deserialization
-// Example payload: "Create WindowsIdentity(token) → Impersonate"
+// Dlaczego? Odtwarzanie typów i stanu grafu mogło uruchomić niebezpieczne
+// gadget chains podczas deserializacji.
 ```
 
 ---
@@ -138,7 +136,7 @@ public class Person
     public string Name { get; set; }
     public int Age { get; set; }
     
-    // Custom serialization (full control)
+    // Custom serialization (pełna kontrola, ale trzeba zaprojektować kontrakt)
     public byte[] Serialize()
     {
         using var ms = new MemoryStream();
@@ -162,7 +160,7 @@ public class Person
     }
 }
 
-// Usage (fully controlled, secure)
+// Usage (kontrolowany format; nadal waliduj długości i wartości)
 var person = new Person { Name = "Alice", Age = 30 };
 byte[] data = person.Serialize();
 var restored = Person.Deserialize(data);
@@ -194,7 +192,7 @@ Format              Time        Speed
 ─────────────────────────────────────
 BinaryFormatter     150ms       1.0x (DEPRECATED)
 Custom Binary       20ms        7.5x
-Protocol Buffers    15ms        10x
+Protocol Buffers    15ms        przykład
 System.Text.Json    20ms        7.5x
 Source-gen JSON     5ms         30x
 ```
@@ -272,6 +270,11 @@ public class Person : ISerializable
     }
 }
 ```
+
+`BinaryReader` nie czyni formatu automatycznie bezpiecznym. Dla niezaufanych
+bajtów ogranicz maksymalny rozmiar, sprawdź wersję, długości kolekcji i zakresy
+wartości. Własny format wymaga również jawnej polityki endianness, kodowania
+tekstu i kompatybilności.
 
 ---
 
@@ -381,7 +384,8 @@ Custom Binary (Always)
 - ✅ Protocol Buffers (performance)
 - ✅ Custom Binary (control)
 
-**Kluczowy lesson:** Nigdy nie deserializuj untrusted binary data z BinaryFormatter!
+**Kluczowa zasada:** Nigdy nie deserializuj niezaufanych danych przez
+`BinaryFormatter`. Dla własnego formatu także waliduj rozmiar, wersję i dane.
 
 ---
 

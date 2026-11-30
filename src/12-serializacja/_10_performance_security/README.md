@@ -2,7 +2,7 @@
 
 ## 📊 Performance Benchmarks
 
-### Format Comparison (10,000 objects, ~50 bytes each)
+### Format Comparison (przykładowy scenariusz, nie uniwersalny ranking)
 
 ```
 Format          Serialized Size   Time (ms)   Speed vs JSON   Memory
@@ -27,10 +27,8 @@ var options = new JsonSerializerOptions
 var context = new MySerializerContext();
 var json = JsonSerializer.Serialize(person, context.Person);
 
-// Benchmarks:
-// - Regular: ~35 ms for 10K objects
-// - Source Generators: ~5 ms (7x faster!)
-// - Reason: No reflection at runtime
+// Różnica zależy od modelu, opcji, runtime'u i rozmiaru danych.
+// Source generation może ograniczyć reflection, ale zawsze mierz własny scenariusz.
 ```
 
 ---
@@ -39,7 +37,7 @@ var json = JsonSerializer.Serialize(person, context.Person);
 
 ### 1. BinaryFormatter RCE (CRITICAL)
 
-**Status:** Deprecated in .NET 5, Removed in .NET 8+
+**Status:** wycofany i wyłączony w nowoczesnym .NET
 
 ```csharp
 // ❌ NEVER USE!
@@ -91,7 +89,7 @@ var malicious = """
 """;
 
 xmlDoc.LoadXml(malicious);
-// Now has access to file system! 🔴
+// Parser może ujawnić plik lub wykonać niepożądane odwołanie zewnętrzne! 🔴
 ```
 
 **Safe Code:**
@@ -122,7 +120,8 @@ var json = "{\"name\":\"" + userName + "\",\"age\":30}";
 // Result: {"name":"Alice","isAdmin":true,"name":"Bob","age":30}
 // isAdmin flag injected! 🔴
 
-var obj = JsonSerializer.Deserialize<dynamic>(json);
+using var document = JsonDocument.Parse(json);
+var name = document.RootElement.GetProperty("name").GetString();
 ```
 
 **Safe Code:**
@@ -160,10 +159,10 @@ public User DeserializeUser(string json)
         ?? throw new JsonException("Invalid format");
 }
 
-// Benefits:
-// - Only deserializes to User
-// - No gadget chain attacks
-// - Type-safe
+// Korzyści:
+// - typ docelowy jest znany kodowi
+// - brak mechanizmu BinaryFormatter gadget chains
+// - nadal trzeba walidować dane domenowe i rozmiar wejścia
 ```
 
 ---
@@ -190,7 +189,7 @@ public class SecureData
         set => _age = value > 0 && value < 150 ? value : throw new ArgumentException();
     }
     
-    // 3. Use [JsonRequired] for mandatory fields
+    // 3. Wymagane pola określ przez kontrakt/atrybut i waliduj po odczycie
     [JsonRequired]
     public string Username { get; set; }
     
@@ -227,7 +226,7 @@ var context = new MySerializerContext();
 var json = JsonSerializer.Serialize(person, context.Person);
 
 // Benefits:
-// ✓ Zero reflection (~7x faster)
+// ✓ Mniej reflection; wynik trzeba zmierzyć dla własnego modelu
 // ✓ Native AOT compatible
 // ✓ Compile-time safety
 ```
@@ -278,7 +277,7 @@ Do you need:
 ├─ Human readability? → JSON (best) / XML (verbose)
 ├─ Performance critical? → Protobuf (best) / Binary (custom)
 ├─ Language interop? → JSON (best) / Protobuf (excellent)
-├─ Simple REST API? → JSON (always)
+├─ Simple REST API? → JSON (częsty wybór)
 ├─ Microservices? → Protobuf (if gRPC)
 ├─ Configuration files? → JSON / YAML
 ├─ Backward compatibility critical? → Protobuf / JSON with versioning
@@ -308,8 +307,8 @@ Do you need:
 **Performance & Security** = Critical for production systems
 
 **Performance:**
-- ✅ Source Generators (7x faster)
-- ✅ Protobuf (4x faster than JSON)
+- ✅ Source Generators (potencjalnie mniej narzutu reflection)
+- ✅ Protobuf (często kompaktowy i szybki)
 - ✅ Streaming for large files
 - ✅ Native AOT compatible
 
@@ -357,7 +356,7 @@ public class ProductionSerializer<T>
     {
         try
         {
-            // Safe: Validates against schema
+            // Typ docelowy jest znany; walidację domenową wykonaj osobno
             return JsonSerializer.Deserialize<T>(json, options);
         }
         catch (JsonException ex)

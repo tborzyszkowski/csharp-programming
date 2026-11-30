@@ -2,7 +2,10 @@
 
 ## 📚 Definicja Serializacji
 
-**Serializacja** = proces konwersji **obiektu** (w pamięci RAM) na **sekwencję bajtów** (stream).
+**Serializacja** = proces konwersji **obiektu** (w pamięci RAM) na
+reprezentację danych, np. tekst JSON/XML albo sekwencję bajtów w formacie
+binarnym. Tekst również ostatecznie może zostać zakodowany jako bajty UTF-8
+przy zapisie do pliku lub wysłaniu przez sieć.
 
 **Deserializacja** = proces odwrotny - odtworzenie obiektu z sekwencji bajtów.
 
@@ -20,6 +23,15 @@ Network.Send(data);
 // Deserializacja (Bytes → RAM)
 var restored = Deserialize<Person>(data);
 ```
+
+Deserializacja nie jest bezwarunkowo bezpiecznym „undo”. Tworzy nową instancję
+według reguł konkretnego formatu, może pominąć pola nieobecne w danych, użyć
+wartości domyślnych i odrzucić nieznane lub niepoprawne wartości. Dla danych
+z zewnątrz zawsze rozdziel:
+
+- parsowanie formatu;
+- walidację kontraktu (typy, wymagane pola, rozmiary);
+- walidację domenową (np. zakres wieku, uprawnienia, relacje).
 
 ---
 
@@ -53,7 +65,7 @@ var restored = Deserialize<Person>(data);
                   └──────────────────┘
 ```
 
-### Algorytm Serializacji: Depth-First Search (DFS)
+### Algorytm przechodzenia grafu
 
 **Przechodzenie obiektu (grafu) krok po kroku:**
 
@@ -66,7 +78,7 @@ var restored = Deserialize<Person>(data);
 6. Powtórz aż do końca grafu
 ```
 
-**Kod konceptualny:**
+**Kod konceptualny (uproszczony, bez cykli i identyfikatorów):**
 
 ```csharp
 void SerializeDFS(object obj, Stream stream)
@@ -87,6 +99,12 @@ void SerializeDFS(object obj, Stream stream)
     }
 }
 ```
+
+Prawdziwy serializator nie może traktować każdego wystąpienia referencji jako
+nowego obiektu. Musi zdecydować, czy zachować tożsamość: bez śledzenia druga
+referencja może zduplikować dane, a ze śledzeniem może stać się odwołaniem do
+ID. Przy cyklu konieczne jest zapisanie referencji, przerwanie przejścia albo
+zaprojektowanie modelu bez back-reference.
 
 ---
 
@@ -270,8 +288,9 @@ public class ReflectionSerializer
 }
 ```
 
-**Zalety:** Elastyczność, obsługa dowolnych typów  
-**Wady:** Wolne, duże overhead reflection'u
+**Zalety:** Elastyczność, obsługa wielu typów
+**Wady:** koszt analizy metadanych, problemy z trimming/AOT, mniej błędów
+wykrywanych w kompilacji
 
 ### Source Generator-Based (Nowoczesne)
 ```csharp
@@ -288,8 +307,10 @@ public class GeneratedSerializer
 }
 ```
 
-**Zalety:** Szybkie, brak reflection, typesafe  
-**Wady:** Ograniczony do znanych typów
+**Zalety:** mniej reflection w runtime, lepsza kompatybilność z trimming/AOT,
+część problemów wykrywana podczas budowania
+**Wady:** typy muszą być znane generatorowi, a konfiguracja jest częścią
+procesu kompilacji
 
 ---
 
@@ -313,7 +334,7 @@ var company = new Company
 // Inteligentna serializacja: zapisuje referencję ✅
 ```
 
-### Rozwiązanie: Referencyjne Kodowanie
+### Rozwiązanie: kodowanie referencji
 
 ```
 [Company]
@@ -436,5 +457,6 @@ public class SmartSerializer
 - Cycle detection = obsługa referencji zwrotnych
 - Format selection = XML vs Binary vs JSON
 - Trade-offs = readable vs compact vs fast
+- Contract vs runtime state = zapisuj dane potrzebne odbiorcy, nie przypadkowy stan procesu
 
 **Następny temat:** Historia serializacji w .NET

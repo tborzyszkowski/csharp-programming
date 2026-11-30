@@ -2,7 +2,14 @@
 
 ## 🔧 Czym jest Custom Serialization?
 
-**Custom Serialization** = definiowanie własnej logiki serializacji dla specificznych typów.
+**Custom Serialization** = definiowanie własnej logiki serializacji dla
+specyficznych typów.
+
+Najpierw sprawdź, czy potrzebujesz własnego konwertera. Atrybut
+`[JsonIgnore]`, DTO/surrogate albo konfiguracja `JsonSerializerOptions` są
+często prostsze i łatwiejsze do utrzymania. Własny kod powinien definiować
+zarówno zapis, jak i odczyt, walidować wejście oraz mieć testy round-trip i
+testy niepoprawnych payloadów.
 
 Kiedy użyć:
 - Pola private/internal muszą być serializowane
@@ -39,7 +46,9 @@ public class Person : ISerializable
 }
 ```
 
-**⚠️ Note:** ISerializable mainly for BinaryFormatter (deprecated). Use alternatives instead!
+**⚠️ Uwaga:** `ISerializable` jest historycznie związane z mechanizmem
+BinaryFormatter i nie powinno być wybierane dla nowych kontraktów. Nie jest
+bezpiecznym sposobem na deserializację niezaufanego wejścia.
 
 ---
 
@@ -80,6 +89,11 @@ var xs = new XmlSerializer(typeof(Person));
 xs.Serialize(stream, person);  // Uses custom WriteXml()
 ```
 
+`IXmlSerializable` daje pełną kontrolę, ale łatwo złamać oczekiwany kontrakt
+`XmlSerializer`: trzeba poprawnie obsługiwać pozycję czytnika, brakujące
+atrybuty, namespace i formaty kultur. Dla zwykłej zmiany nazwy/struktury
+preferuj atrybuty `[XmlElement]`/`[XmlAttribute]`.
+
 **Output:**
 ```xml
 <Person name="Alice" age="30" />
@@ -98,7 +112,8 @@ public class DateTimeConverter : JsonConverter<DateTime>
     
     public override DateTime Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
-        var dateStr = reader.GetString();
+        var dateStr = reader.GetString()
+            ?? throw new JsonException("Date must be a string");
         return DateTime.ParseExact(dateStr, Format, CultureInfo.InvariantCulture);
     }
     
@@ -172,6 +187,11 @@ public class AgeConverter : JsonConverter<int>
     }
 }
 ```
+
+Konwerter jest częścią granicy zewnętrznej: powinien zgłaszać `JsonException`
+dla niepoprawnego tokenu lub formatu, a nie zwracać cichy fallback. Waliduj
+również strefę czasową i semantykę daty (`DateTime` vs `DateTimeOffset`), jeśli
+ma znaczenie dla domeny.
 
 ---
 
@@ -307,6 +327,12 @@ var json = JsonSerializer.Serialize(person, options);
 ```
 
 ---
+
+Ten generyczny przykład jest celowo uproszczony i nie jest bezpiecznym
+konwerterem dla dowolnego `T`: rzutowania `(T)(object)` mogą rzucić
+`InvalidCastException`, a token JSON może nie pasować do typu. W produkcji
+rejestruj konwerter dla konkretnego typu albo sprawdzaj `typeof(T)` i wszystkie
+tokeny jawnie.
 
 ## 📚 Best Practices for Custom Serialization
 
