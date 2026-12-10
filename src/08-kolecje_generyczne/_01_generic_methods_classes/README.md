@@ -465,26 +465,36 @@ graph LR
     subgraph INV["Invariant - List&lt;T&gt;"]
         IP["class Circle : Shape"]
         I1["List&lt;Circle&gt;"] -. "❌ nie można przypisać" .- I2["List&lt;Shape&gt;"]
+        IP -. "argument T" .-> I1
+        IP -. "argument T" .-> I2
     end
 
     subgraph COV["Kowariantny - IEnumerable&lt;out T&gt;"]
         KP["class Dog : Animal"]
         K1["IEnumerable&lt;Dog&gt;"] -->|"✅ przypisanie"| K2["IEnumerable&lt;Animal&gt;"]
+        KP -. "argument T" .-> K1
+        KP -. "argument T" .-> K2
     end
 
     subgraph CONTRA["Kontrawariantny - IComparer&lt;in T&gt;"]
         NP["class Car : Vehicle"]
         N1["IComparer&lt;Vehicle&gt;"] -->|"✅ przypisanie"| N2["IComparer&lt;Car&gt;"]
+        NP -. "argument T" .-> N1
+        NP -. "argument T" .-> N2
     end
 ```
 
 Każda gałąź używa osobnej pary typów, żeby nie sugerować, że te same nazwy
-parametrów typu muszą pojawiać się we wszystkich przykładach. Ważne jest
-dziedziczenie wewnątrz danej gałęzi: `Circle : Shape`, `Dog : Animal` albo
+parametrów typu muszą pojawiać się we wszystkich przykładach. Linie kropkowane
+od deklaracji klasy do zamkniętych typów generycznych oznaczają, że klasa jest
+argumentem parametru `T` (np. `Circle` w `List<Circle>`); nie oznaczają
+dziedziczenia ani implementowania danego interfejsu. Dziedziczenie zachodzi
+między klasami w danej gałęzi: `Circle : Shape`, `Dog : Animal` albo
 `Car : Vehicle`. Strzałka ciągła oznacza dozwolone przypisanie w stronę, w
 którą wskazuje - od typu wartości do typu zmiennej, np.
-`IEnumerable<Animal> animals = dogs;`. Kreska przerywana oznacza, że przypisania
-nie ma w żadną stronę, a nie że typy są „prawie równe”.
+`IEnumerable<Animal> animals = dogs;`. Kreska przerywana między typami
+generycznymi oznacza, że przypisania nie ma w żadną stronę, a nie że typy są
+„prawie równe”.
 
 - **Invariant (`List<T>`)** - `List<Circle>` i `List<Shape>` to dwa
   niepowiązane typy, mimo że `Circle` dziedziczy po `Shape`. Lista pozwala
