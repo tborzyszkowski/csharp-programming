@@ -464,14 +464,14 @@ graph TD
 graph LR
     subgraph INV["Invariant - List&lt;T&gt;"]
         IP["class Circle : Shape"]
-        I1["List&lt;Circle&gt;"] -. "❌ nie można przypisać" .- I2["List&lt;Shape&gt;"]
+        I1["List&lt;Circle&gt;<br/>circleList<br/>lista Circle"] -. "❌ nie można przypisać" .- I2["List&lt;Shape&gt;<br/>shapeList<br/>lista Shape"]
         IP -. "argument T" .-> I1
         IP -. "argument T" .-> I2
     end
 
     subgraph COV["Kowariantny - IEnumerable&lt;out T&gt;"]
         KP["class Dog : Animal"]
-        K1["IEnumerable&lt;Dog&gt;"] -->|"✅ przypisanie"| K2["IEnumerable&lt;Animal&gt;"]
+        K1["IEnumerable&lt;Dog&gt;<br/>dogs<br/>sekwencja Dog"] -->|"✅ przypisanie"| K2["IEnumerable&lt;Animal&gt;<br/>animals<br/>sekwencja Animal"]
         KP -. "argument T" .-> K1
         KP -. "argument T" .-> K2
     end
@@ -499,10 +499,12 @@ generycznymi oznacza, że przypisania nie ma w żadną stronę, a nie że typy s
 - **Invariant (`List<T>`)** - `List<Circle>` i `List<Shape>` to dwa
   niepowiązane typy, mimo że `Circle` dziedziczy po `Shape`. Lista pozwala
   dodawać elementy, więc konwersja w którąkolwiek stronę złamałaby
-  bezpieczeństwo typów.
+  bezpieczeństwo typów. Ani `List<Shape> shapeList = circleList;`, ani
+  przypisanie w przeciwną stronę nie jest dozwolone.
 - **Kowariantny (`IEnumerable<out T>`)** - przypisanie idzie **zgodnie**
   z dziedziczeniem (`Dog` → `Animal`), bo `T` występuje tylko na wyjściu:
-  sekwencję psów można czytać jak sekwencję zwierząt.
+  sekwencję psów można czytać jak sekwencję zwierząt:
+  `IEnumerable<Animal> animals = dogs;`.
 - **Kontrawariantny (`IComparer<in T>`)** - przypisanie idzie **przeciwnie**
   do dziedziczenia (`Vehicle` → `Car`), bo `T` występuje tylko na wejściu:
   `IComparer<Vehicle>` (`vehicleComparer`) może być użyty jako
