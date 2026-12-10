@@ -478,7 +478,7 @@ graph LR
 
     subgraph CONTRA["Kontrawariantny - IComparer&lt;in T&gt;"]
         NP["class Car : Vehicle"]
-        N1["IComparer&lt;Vehicle&gt;"] -->|"✅ przypisanie"| N2["IComparer&lt;Car&gt;"]
+        N1["IComparer&lt;Vehicle&gt;<br/>vehicleComparer<br/>porównuje Vehicle"] -->|"✅ przypisanie"| N2["IComparer&lt;Car&gt;<br/>carComparer<br/>porównuje Car"]
         NP -. "argument T" .-> N1
         NP -. "argument T" .-> N2
     end
@@ -505,7 +505,10 @@ generycznymi oznacza, że przypisania nie ma w żadną stronę, a nie że typy s
   sekwencję psów można czytać jak sekwencję zwierząt.
 - **Kontrawariantny (`IComparer<in T>`)** - przypisanie idzie **przeciwnie**
   do dziedziczenia (`Vehicle` → `Car`), bo `T` występuje tylko na wejściu:
-  komparator ogólniejszy poprawnie porówna także samochody.
+  `IComparer<Vehicle>` (`vehicleComparer`) może być użyty jako
+  `IComparer<Car>` (`carComparer`), bo komparator przyjmujący dowolne
+  `Vehicle` potrafi porównać również `Car`. Zapis przypisania:
+  `IComparer<Car> carComparer = vehicleComparer;`.
 
 ---
 
