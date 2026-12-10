@@ -462,14 +462,41 @@ graph TD
 
 ```mermaid
 graph LR
-    A["Invariant (zwykły)"]
-    B["Covariant (out)"]
-    C["Contravariant (in)"]
-    
-    A -->|"List<T>"| A1["List<Dog> ≠ List<Animal>"]
-    B -->|"IEnumerable<out T>"| B1["IEnumerable<Dog> ⊆ IEnumerable<Animal>"]
-    C -->|"IComparer<in T>"| C1["IComparer<Animal> ⊆ IComparer<Dog>"]
+    PREM["Założenie wspólne dla wszystkich przypadków:<br/>class Dog : Animal"]
+
+    subgraph INV["Invariant - List&lt;T&gt;"]
+        I1["List&lt;Dog&gt;"] -. "❌ nie można przypisać" .- I2["List&lt;Animal&gt;"]
+    end
+
+    subgraph COV["Kowariantny - IEnumerable&lt;out T&gt;"]
+        K1["IEnumerable&lt;Dog&gt;"] -->|"✅ przypisanie"| K2["IEnumerable&lt;Animal&gt;"]
+    end
+
+    subgraph CONTRA["Kontrawariantny - IComparer&lt;in T&gt;"]
+        N1["IComparer&lt;Animal&gt;"] -->|"✅ przypisanie"| N2["IComparer&lt;Dog&gt;"]
+    end
+
+    PREM --> INV
+    PREM --> COV
+    PREM --> CONTRA
 ```
+
+Ten sam zestaw nazw `Dog` i `Animal` w każdej gałęzi jest celowy: wszędzie
+obowiązuje to samo dziedziczenie (`Dog : Animal`), a różni się wyłącznie
+kierunek przypisania, jaki dopuszcza parametr `T`. Strzałka ciągła oznacza
+dozwolone przypisanie w stronę, w którą wskazuje - od typu wartości do typu
+zmiennej, np. `IEnumerable<Animal> animals = dogs;`. Kreska przerywana oznacza,
+że przypisania nie ma w żadną stronę, a nie że typy są „prawie równe”.
+
+- **Invariant (`List<T>`)** - `List<Dog>` i `List<Animal>` to dwa niepowiązane
+  typy, mimo dziedziczenia argumentów. Lista pozwala dodawać elementy, więc
+  konwersja w którąkolwiek stronę złamałaby bezpieczeństwo typów.
+- **Kowariantny (`IEnumerable<out T>`)** - przypisanie idzie **zgodnie**
+  z dziedziczeniem (`Dog` → `Animal`), bo `T` występuje tylko na wyjściu:
+  sekwencję psów można czytać jak sekwencję zwierząt.
+- **Kontrawariantny (`IComparer<in T>`)** - przypisanie idzie **przeciwnie**
+  do dziedziczenia (`Animal` → `Dog`), bo `T` występuje tylko na wejściu:
+  komparator ogólniejszy poprawnie porówna także psy.
 
 ---
 
