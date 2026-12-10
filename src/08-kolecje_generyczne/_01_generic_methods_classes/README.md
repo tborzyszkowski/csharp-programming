@@ -462,41 +462,40 @@ graph TD
 
 ```mermaid
 graph LR
-    PREM["Założenie wspólne dla wszystkich przypadków:<br/>class Dog : Animal"]
-
     subgraph INV["Invariant - List&lt;T&gt;"]
-        I1["List&lt;Dog&gt;"] -. "❌ nie można przypisać" .- I2["List&lt;Animal&gt;"]
+        IP["class Circle : Shape"]
+        I1["List&lt;Circle&gt;"] -. "❌ nie można przypisać" .- I2["List&lt;Shape&gt;"]
     end
 
     subgraph COV["Kowariantny - IEnumerable&lt;out T&gt;"]
+        KP["class Dog : Animal"]
         K1["IEnumerable&lt;Dog&gt;"] -->|"✅ przypisanie"| K2["IEnumerable&lt;Animal&gt;"]
     end
 
     subgraph CONTRA["Kontrawariantny - IComparer&lt;in T&gt;"]
-        N1["IComparer&lt;Animal&gt;"] -->|"✅ przypisanie"| N2["IComparer&lt;Dog&gt;"]
+        NP["class Car : Vehicle"]
+        N1["IComparer&lt;Vehicle&gt;"] -->|"✅ przypisanie"| N2["IComparer&lt;Car&gt;"]
     end
-
-    PREM --> INV
-    PREM --> COV
-    PREM --> CONTRA
 ```
 
-Ten sam zestaw nazw `Dog` i `Animal` w każdej gałęzi jest celowy: wszędzie
-obowiązuje to samo dziedziczenie (`Dog : Animal`), a różni się wyłącznie
-kierunek przypisania, jaki dopuszcza parametr `T`. Strzałka ciągła oznacza
-dozwolone przypisanie w stronę, w którą wskazuje - od typu wartości do typu
-zmiennej, np. `IEnumerable<Animal> animals = dogs;`. Kreska przerywana oznacza,
-że przypisania nie ma w żadną stronę, a nie że typy są „prawie równe”.
+Każda gałąź używa osobnej pary typów, żeby nie sugerować, że te same nazwy
+parametrów typu muszą pojawiać się we wszystkich przykładach. Ważne jest
+dziedziczenie wewnątrz danej gałęzi: `Circle : Shape`, `Dog : Animal` albo
+`Car : Vehicle`. Strzałka ciągła oznacza dozwolone przypisanie w stronę, w
+którą wskazuje - od typu wartości do typu zmiennej, np.
+`IEnumerable<Animal> animals = dogs;`. Kreska przerywana oznacza, że przypisania
+nie ma w żadną stronę, a nie że typy są „prawie równe”.
 
-- **Invariant (`List<T>`)** - `List<Dog>` i `List<Animal>` to dwa niepowiązane
-  typy, mimo dziedziczenia argumentów. Lista pozwala dodawać elementy, więc
-  konwersja w którąkolwiek stronę złamałaby bezpieczeństwo typów.
+- **Invariant (`List<T>`)** - `List<Circle>` i `List<Shape>` to dwa
+  niepowiązane typy, mimo że `Circle` dziedziczy po `Shape`. Lista pozwala
+  dodawać elementy, więc konwersja w którąkolwiek stronę złamałaby
+  bezpieczeństwo typów.
 - **Kowariantny (`IEnumerable<out T>`)** - przypisanie idzie **zgodnie**
   z dziedziczeniem (`Dog` → `Animal`), bo `T` występuje tylko na wyjściu:
   sekwencję psów można czytać jak sekwencję zwierząt.
 - **Kontrawariantny (`IComparer<in T>`)** - przypisanie idzie **przeciwnie**
-  do dziedziczenia (`Animal` → `Dog`), bo `T` występuje tylko na wejściu:
-  komparator ogólniejszy poprawnie porówna także psy.
+  do dziedziczenia (`Vehicle` → `Car`), bo `T` występuje tylko na wejściu:
+  komparator ogólniejszy poprawnie porówna także samochody.
 
 ---
 
