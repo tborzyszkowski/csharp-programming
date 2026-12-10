@@ -294,9 +294,37 @@ public record Box<T>(T Content);
 var intBox = new Box<int>(42);
 var stringBox = new Box<string>("Hello");
 
-// Deconstruction
+// Odczyt właściwości pozycyjnej
 var content = intBox.Content;
 ```
+
+Record to typ przeznaczony do przechowywania danych. Dla `Box<T>` kompilator
+generuje konstruktor przyjmujący `Content`, właściwość `init` (publiczny odczyt
+i ustawienie tylko podczas tworzenia), `ToString`, `GetHashCode` oraz porównanie
+równości oparte na wartościach pól. Parametr typu `T` nie zmienia tych reguł:
+`Box<int>` i `Box<string>` powstają z jednej deklaracji, ale po zamknięciu typem
+są odrębnymi typami, a równość uwzględnia ich typ rzeczywisty.
+
+Równość recordów jest równością wartości, a nie referencji, i działa też dla
+typów wartościowych bez rzutowania. Wyrażenie `with` tworzy kopię z podmienionymi
+właściwościami, więc nie trzeba pisać ręcznego klonowania:
+
+```csharp
+var original = new Box<int>(42);
+var copy = original with { Content = 43 };
+
+bool same = original == new Box<int>(42);  // true – ta sama zawartość
+bool other = original == copy;             // false – inne wartości
+// var wrong = original == new Box<long>(42); // ❌ inny zamknięty typ, brak operatora ==
+```
+
+Record może deklarować ograniczenia typu i dodatkowe składowe, np.
+`public record Result<T>(bool Success, T? Value) where T : class;`, dzięki czemu
+generyczne recordy sprawdzają się jako wyniki operacji, DTO czy opakowania
+wartości. Jeżeli `null` ma oznaczać brak danych, ograniczenie `where T : class`
+jest konieczne - bez niego `T?` nie gwarantuje nullowalności. Od C# 10 ten sam
+zapis działa również dla `record struct`, który nie obsługuje dziedziczenia,
+a jego `with` kopiuje dane bez alokacji na stercie.
 
 ### Metody asynchroniczne generyczne
 
