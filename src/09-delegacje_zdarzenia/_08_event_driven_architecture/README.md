@@ -26,11 +26,11 @@ gwarancji dostarczenia po restarcie procesu.
 │                    ORDER MANAGEMENT SYSTEM               │
 ├──────────────────────────────────────────────────────────┤
 │                                                          │
-│  ┌─────────────┐  ┌──────────┐  ┌───────────────────┐  │
-│  │   OrderService  →  Events →  │  Subscribers    │  │
-│  │   (Publisher)│  │(EventBus)│  │  (Analytics,   │  │
-│  └─────────────┘  └──────────┘  │   Email, etc)  │  │
-│                                  └───────────────────┘  │
+│  ┌─────────────┐  ┌──────────┐  ┌───────────────────┐    │
+│  │ OrderService│ →│ Events   │ →│  Subscribers      │    │
+│  │  (Publisher)│  │(EventBus)│  │  (Analytics,      │    │
+│  └─────────────┘  └──────────┘  │   Email, etc)     │    │
+│                                 └───────────────────┘    │
 │                                                          │
 └──────────────────────────────────────────────────────────┘
 ```
