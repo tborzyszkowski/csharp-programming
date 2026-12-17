@@ -6,7 +6,7 @@ Nauczysz się przeciażać operatory: `+`, `-`, `!`, `~`
 
 Operator jednoargumentowy przyjmuje jeden operand, ale jego wynik nie musi
 mieć tego samego typu. `+` i `-` zwykle opisują wartość matematyczną,
-`!` zwraca `bool`, a `~` działa na reprezentacji bitowej. Nie mieszaj
+`!` zwykle zwraca `bool`, a `~` często działa na reprezentacji bitowej. Nie mieszaj
 `operator !` z `operator true`/`false`: `!` jest osobnym operatorem i musi być
 zadeklarowany, jeśli chcesz pisać `!value`.
 
@@ -14,7 +14,14 @@ zadeklarowany, jeśli chcesz pisać `!value`.
 
 ## 📖 Operatory
 
+W zapisie `-x` symbol działa tylko na `x`: nie jest to odejmowanie dwóch
+liczb. Znaczenie każdego operatora dla własnego typu zależy od implementacji,
+dlatego poniższe opisy przedstawiają typowe, a nie automatyczne zachowanie.
+
 ### Unary Plus `+`
+
+Jednoargumentowy plus to zwykle operacja tożsamościowa: nie zmienia wartości.
+Nie należy utożsamiać równej wartości z utworzeniem nowego obiektu w pamięci.
 
 ```csharp
 public static T operator +(T value)
@@ -30,10 +37,13 @@ powinien przede wszystkim zachować intuicyjną wartość operacji.
 
 ```csharp
 var v1 = new Vector(1, 2);
-var v2 = +v1;  // Kopia v1
+var v2 = +v1;  // Ta sama wartość; niekoniecznie nowy obiekt
 ```
 
 ### Unary Minus `-`
+
+Negacja daje wartość przeciwną: dla liczby `5` jest to `-5`, a dla wektora
+`(1, 2)` jest to `(-1, -2)`. Dodanie wartości i jej przeciwieństwa daje zero.
 
 ```csharp
 public static T operator -(T value)
@@ -50,11 +60,15 @@ var neg = -m;  // [-100]
 
 ### Logical NOT `!`
 
+Logiczne „nie” odwraca prawdę i fałsz. Dla własnego typu można zdefiniować
+test o innym, czytelnym znaczeniu, np. „czy liczba zespolona jest zerem”.
+Poniższy przykład zwraca `bool`; język nie wymaga tego dla każdego `operator !`.
+
 ```csharp
 public static bool operator !(T value)
 ```
 
-- Zwraca `true` lub `false`
+- W tym przykładzie zwraca `true` lub `false`
 - Zwykle: testuje warunek, np. „czy wartość jest zerowa”
 - Nie tworzy automatycznie konwersji typu do `bool`
 
@@ -64,6 +78,11 @@ if (!z) Console.WriteLine("Zero!");
 ```
 
 ### Bitwise NOT `~`
+
+Bit to cyfra `0` lub `1` w zapisie binarnym. Negacja bitowa zamienia każdą
+cyfrę na przeciwną, ale wynik zależy od liczby bitów i ewentualnej maski
+użytej przez typ. Przykładowo w masce czterobitowej `1100` zmienia się
+w `0011`.
 
 ```csharp
 public static T operator ~(T value)
@@ -79,7 +98,7 @@ czy odwraca wszystkie bity, czy tylko bity należące do maski.
 
 ```csharp
 var flags = new Flags(0b1100);
-var inverted = ~flags;  // 0b0011
+var inverted = ~flags;  // 0b0011, jeśli Flags ogranicza wynik do 4 bitów
 ```
 
 ---

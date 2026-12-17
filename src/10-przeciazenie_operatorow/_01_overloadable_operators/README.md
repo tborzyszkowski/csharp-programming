@@ -13,7 +13,16 @@ przez wyszukiwanie metody o dowolnej nazwie w runtime.
 
 ## 📖 Kategorie Operatorów
 
+Operand to wartość, na której działa operator. Jednoargumentowy `-x` ma
+jeden operand, a binarny `x - y` ma dwa. Ten sam symbol może oznaczać różne
+operacje w zależności od liczby operandów. W poniższych schematach `T` jest
+umowną nazwą własnego typu, a nie gotową deklaracją klasy.
+
 ### 1️⃣ Operatory Jednoargumentowe (Unary)
+
+Operują na jednej wartości: np. `-x` zmienia znak liczby, a `!warunek`
+neguje wartość logiczną. `++` i `--` zwiększają lub zmniejszają wartość;
+`true` i `false` określają zachowanie typu w warunkach.
 
 ```csharp
 public static T operator +(T value)        // +T
@@ -27,6 +36,10 @@ public static bool operator false(T value) // wymagany partner dla true
 ```
 
 ### 2️⃣ Operatory Binarne (Binary)
+
+Łączą dwa operandy. Oprócz działań arytmetycznych obejmują operacje na
+bitach (cyfrach `0` i `1` w zapisie binarnym), np. `&` i `|`. Własny typ
+może nadawać im znaczenie stosowne do swojej dziedziny.
 
 ```csharp
 public static T operator +(T a, T b)       // a + b
@@ -44,6 +57,9 @@ public static T operator >>>(T a, int b)   // a >>> b, C# 11+
 
 ### 3️⃣ Operatory Relacyjne
 
+Porównują wartości: `==` i `!=` dotyczą równości, a pozostałe opisują
+porządek. Zwykle zwracają `bool`, choć C# dopuszcza inne typy wyniku.
+
 ```csharp
 public static bool operator ==(T a, T b)   // a == b
 public static bool operator !=(T a, T b)   // a != b
@@ -55,12 +71,20 @@ public static bool operator >=(T a, T b)   // a >= b
 
 ### 4️⃣ Operatory Konwersji (Conversion)
 
+Określają sposób otrzymania wartości jednego typu z wartości drugiego.
+Konwersja niejawna zachodzi bez dodatkowej składni, a jawna wymaga zapisu
+rzutowania, np. `(TargetType)value`.
+
 ```csharp
 public static explicit operator TargetType(SourceType value)  // jawna konwersja
 public static implicit operator TargetType(SourceType value)  // niejawna konwersja
 ```
 
 ### 5️⃣ Operatory Indeksowania i Dostępu
+
+Odczyt `obj[index]` przypomina dostęp do elementu tablicy, ale dla własnego
+typu może być zdefiniowany przez indekser. `checked` dotyczy kontroli
+przepełnienia, czyli sytuacji, gdy wynik wykracza poza zakres liczbowy.
 
 ```csharp
 public T this[int index]          // indekser: obj[index]
@@ -107,7 +131,7 @@ przypisania; nie mają osobnej deklaracji użytkownika.
 obj = value;           // Assignment - nie można przeciążać
 obj += value;          // Nie ma osobnej deklaracji operatora
 obj.Field;             // Member access - nie można przeciążać
-obj?.Property;         // Null-coalescing - nie można
+obj?.Property;         // Warunkowy dostęp do członka - nie można
 obj => expr;           // Lambda - nie można
 obj as Type;           // Type cast - nie można
 ```
@@ -122,7 +146,7 @@ public static T operator +(T a, T b)
 public static Complex operator +(Complex a, int b)  // ✅ OK
 public static int operator +(int a, int b)         // ❌ NIE - obie built-in
 
-// ✓ Return type zależy od operatora (np. bool dla porównań)
+// ✓ Return type zależy od operatora (porównanie zwykle zwraca bool)
 public static bool operator ==(T a, T b)
 
 // ✓ Operator ma stałą liczbę operandów i nie przyjmuje parametrów optional
@@ -159,7 +183,8 @@ public sealed class Money : IEquatable<Money>
     
     // Równość - zawsze para i spójny hash
     public static bool operator ==(Money? a, Money? b)
-        => ReferenceEquals(a, b) || a is not null && a.Amount == b!.Amount;
+        => ReferenceEquals(a, b) ||
+           a is not null && b is not null && a.Amount == b.Amount;
     public static bool operator !=(Money? a, Money? b) => !(a == b);
     public bool Equals(Money? other) => other is not null && Amount == other.Amount;
     public override bool Equals(object? obj) => obj is Money other && Equals(other);
@@ -193,7 +218,7 @@ cały wygenerowany kontrakt.
 
 ### ❌ Źle Przeciażyć
 
-- Operatory zmieniają znaczenie (+ jako concatenation zamiast dodawania)
+- Operatory mają nieoczekiwane znaczenie (np. `+` usuwa element)
 - Kod staje się trudny do zrozumienia
 - Operatory nie mają oczywistego znaczenia dla tego typu
 - Przeciażanie operator to zaciemnia logikę biznesu

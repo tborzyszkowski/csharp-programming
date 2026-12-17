@@ -17,7 +17,17 @@ Nie wszystkie relacje są wymogiem kompilatora. Warto rozdzielić:
 
 ## 📖 Operatory Powiązane
 
+**Para wymagana** oznacza, że deklaracja jednego operatora bez drugiego
+powoduje błąd kompilacji. Nie oznacza to, że C# napisze drugi operator za
+nas ani sprawdzi, czy ich znaczenia są wzajemnie spójne. Natomiast związek
+semantyczny jest wskazówką projektową, a nie obowiązkiem narzuconym przez język.
+
 ### Grupa 1: Równość i Nierówność
+
+Równość wartościowa odpowiada na pytanie, czy obiekty opisują tę samą
+wartość, nawet jeśli są oddzielnymi obiektami w pamięci. Nierówność powinna
+być jej zaprzeczeniem: dla tych samych dwóch punktów wyniki `==` i `!=`
+powinny być przeciwne.
 
 ```csharp
 public static bool operator ==(T a, T b) ⟷ public static bool operator !=(T a, T b)
@@ -53,6 +63,10 @@ var notEqual = p1 != p2;   // false
 
 ### Grupa 2: Porównania Porządkowe
 
+Porządek pozwala określić, czy jedna wartość jest mniejsza lub większa od
+drugiej, np. porównać temperatury w tej samej skali. `<=` i `>=` uwzględniają
+również równość według przyjętego kryterium.
+
 ```csharp
 public static bool operator <(T a, T b) ⟷ public static bool operator >(T a, T b)
 public static bool operator <=(T a, T b) ⟷ public static bool operator >=(T a, T b)
@@ -70,6 +84,10 @@ public static bool operator >=(Temp a, Temp b) => a.Celsius >= b.Celsius;
 ```
 
 ### Grupa 3: Operatory Logiczne (true/false)
+
+Warunek w `if` musi dać się rozstrzygnąć jako prawdziwy lub fałszywy.
+Własny typ może zdefiniować, co to dla niego oznacza, np. czy operacja
+zakończyła się sukcesem. Nie zmienia to samego obiektu w wartość `bool`.
 
 ```csharp
 public static bool operator true(T value) ⟷ public static bool operator false(T value)
@@ -98,6 +116,10 @@ jeśli chcemy pisać `!result`.
 
 ### Grupa 4: Operatory Arytmetyczne (Niejawne)
 
+Dodawanie i odejmowanie wektorów często mają pokrewne znaczenia: dodajemy
+albo odejmujemy odpowiadające sobie współrzędne. Mimo tego zdefiniowanie `+`
+nie tworzy automatycznie `-`.
+
 ```csharp
 public static Vector operator +(Vector a, Vector b)
 public static Vector operator -(Vector a, Vector b)
@@ -114,11 +136,16 @@ var diff = v1 - v2;  // [-2, -2]
 
 ### Grupa 5: Operatory Bitowe (Logiczne)
 
+Flagi to wartości, których poszczególne bity mogą oznaczać niezależne opcje.
+`&` zachowuje bity obecne w obu operandach, a `|` łączy bity obecne w
+którymkolwiek. To inne operacje niż warunkowe `&&` i `||`, które mogą
+zakończyć obliczanie wcześniej (tzw. krótkie spięcie).
+
 ```csharp
 public static T operator &(T a, T b)    // AND
 public static T operator |(T a, T b)    // OR
-public static bool operator true(T a)   // Konwersja na bool
-public static bool operator false(T a)  // Konwersja na bool
+public static bool operator true(T a)   // Test w kontekście warunkowym
+public static bool operator false(T a)  // Test w kontekście warunkowym
 ```
 
 **Reguła:** Samo przeciążenie `&` lub `|` nie wymaga `true`/`false`.
@@ -154,13 +181,15 @@ Dopiero obecność `operator false` i `operator &` pozwala rozstrzygać
 zostać obliczony; w przeciwnym razie wykonywane jest `&`. Analogicznie `||`
 korzysta z `operator true` i `operator |`. Nie jest to sposób na implementację
 dowolnej własnej logiki krótkiego spięcia - typ musi zachowywać się jak wartość
-logiczna.
+logiczna. Dla flag wynik nadal jest przecięciem bitów: dwie niezerowe maski
+`1` i `2` dają `1 & 2 == 0`. Nie oznacza to zwykłego logicznego „oba zestawy
+nie są puste”.
 
 ---
 
 ## ⚠️ Powiązania Niejawne
 
-### Operatory, które NIE wymagają jawnej pary, ale są powiązane logicznie
+### Podsumowanie rodzajów powiązań
 
 | Operator | Powiązany Z | Typ Powiązania |
 |----------|-------------|----------------|

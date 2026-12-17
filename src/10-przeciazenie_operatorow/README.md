@@ -7,12 +7,25 @@ Przeciążenie operatora pozwala nadać istniejącej składni (`+`, `==`, `*`,
 reguł języka: nie można zmienić priorytetu, liczby operandów ani tego, czy
 operator jest używany w kontekście warunkowym.
 
+**Operator** to symbol oznaczający operację, np. `+` w `2 + 3`.
+Wartości, na których działa, nazywamy **operandami**: tutaj są to `2` i `3`.
+Przeciążenie polega na zdefiniowaniu działania znanego operatora dla własnego
+typu, np. dodawania dwóch wektorów. Nie należy go mylić z nadpisywaniem
+metody odziedziczonej (`override`).
+
+Na przykład przy wektorach opisujących przesunięcie `a + b` może oznaczać
+połączenie przesunięć: `(1, 2) + (3, 4)` daje `(4, 6)`. Bez odpowiedniej
+definicji kompilator nie wie, co symbol `+` ma oznaczać dla typu `Vector`.
+Przeciążenie jest użyteczne, gdy takie znaczenie jest naturalne i przewidywalne;
+w przeciwnym razie lepiej wybrać metodę o opisowej nazwie.
+
 Najważniejszy model mentalny:
 
 ```csharp
 var sum = left + right;
 ```
 
+`left` i `right` są operandami, a `sum` przechowuje wynik operacji.
 Jeśli `left` i `right` są typami własnymi, kompilator wyszukuje pasującą
 publiczną metodę `operator +`, zwykle statyczną. Operator jest więc wygodną
 składnią dla wywołania metody, ale wybór przeciążenia odbywa się na podstawie
@@ -179,6 +192,11 @@ dotnet run --project code/Program.csproj
 ## 💡 Kluczowe Koncepty (Preview)
 
 ### Przeciążanie Operatorów
+
+Liczbę zespoloną można przedstawić jako parę: część rzeczywistą i urojoną.
+Dodając dwie takie liczby, dodajemy osobno obie części. Poniższy przykład
+używa też `!` jako testu zera: jest to decyzja autora typu, a nie automatyczna
+reguła C#.
 
 ```csharp
 public record Complex(double Real, double Imaginary)

@@ -16,6 +16,11 @@ czytelniejsza.
 
 ### Podstawowa Struktura
 
+Deklaracja operatora przypomina deklarację metody, ale zamiast nazwy metody
+podaje słowo `operator` i symbol. Typ zwracany opisuje wynik, parametry
+reprezentują operandy, a ciało zawiera działanie. Dla operatora binarnego
+deklaracja ma dwa parametry; dla jednoargumentowego - jeden.
+
 ```csharp
 public static ReturnType operator SYMBOL(ParameterType operand)
 {
@@ -43,9 +48,10 @@ public static ReturnType operator SYMBOL(ParameterType operand)
    public static bool operator ==(Money a, Money b)            // Zwraca bool
    ```
 
-   Dla `==`, `!=`, `<`, `>`, `<=`, `>=`, `true`, `false` i `!` wynik musi
-   być logiczny (`bool`). Dla operatorów arytmetycznych wynik może być innym
-   typem, jeśli takie znaczenie jest jednoznaczne.
+   `true` i `false` muszą zwracać `bool`. Porównania i `!` zazwyczaj
+   zwracają `bool`, choć C# dopuszcza dla nich także inne typy wyników.
+   Dla operatorów arytmetycznych wynik również może być innym typem,
+   jeśli takie znaczenie jest jednoznaczne.
 
 4. **Nie może mieć modyfikatorów `readonly`, `sealed`, `virtual`**
    ```csharp
@@ -85,6 +91,15 @@ mają osobną składnię konwersji.
 
 ### 1. Immutability (Wzorzec Niezmienny)
 
+**Niezmienność** oznacza, że po utworzeniu nie zmieniamy stanu wartości.
+Nawet jeśli sam typ dopuszcza zmianę pól, operator może unikać efektów
+ubocznych, tworząc wynik zamiast modyfikować operand. Jest to ważne, gdy
+różne zmienne wskazują ten sam obiekt: zmiana przez jedną byłaby widoczna
+przez drugą.
+
+Poniższe dwa warianty `operator +` są alternatywami - nie można umieścić
+obu w tej samej klasie, ponieważ mają identyczną sygnaturę.
+
 ```csharp
 public class Vector
 {
@@ -108,6 +123,10 @@ public class Vector
 
 ### 2. Dokumentacja Operatorów
 
+Komentarz XML opisuje kontrakt widoczny użytkownikowi typu: znaczenie
+operatora, dane wejściowe i wynik. Jest szczególnie przydatny, gdy znaczenie
+zależy od jednostek lub przyjętych reguł dziedziny.
+
 ```csharp
 /// <summary>
 /// Dodaje dwa wektory komponentowo.
@@ -120,6 +139,11 @@ public static Vector operator +(Vector a, Vector b)
 ```
 
 ### 3. Sprawdzanie Parametrów
+
+Walidacja chroni przed użyciem wartości, dla których operacja nie ma sensu.
+Przy dzieleniu liczb zespolonych dzielnik jest zerem, gdy obie jego części
+są zerowe. Fragment poniżej pokazuje samą kontrolę; `result` jest miejscem
+na właściwe obliczenie, a nie kompletnym działającym przykładem.
 
 ```csharp
 public static Complex operator /(Complex a, Complex b)
@@ -140,6 +164,10 @@ tolerancji zamiast porównywać wartości przez przypadkowo wybraną stałą.
 ---
 
 ## 🔄 Pre i Post Increment/Decrement
+
+`++x` oznacza zwiększenie i użycie nowej wartości, natomiast `x++` - użycie
+poprzedniej wartości i zwiększenie. Różnicę widać, gdy wynik przypisujemy do
+zmiennej; jako samodzielna instrukcja obie formy zwiększają licznik.
 
 ```csharp
 public class Counter
@@ -166,6 +194,10 @@ obiekt.
 ---
 
 ## 🔗 Konwersje
+
+Konwersja to uzyskanie wartości innego typu, np. liczby z obiektu temperatury.
+Jawny zapis `(int)t` sygnalizuje decyzję programisty, podczas gdy przy
+konwersji niejawnej kompilator wstawia ją sam, np. przy przypisaniu.
 
 ```csharp
 // Jawna konwersja (explicit)

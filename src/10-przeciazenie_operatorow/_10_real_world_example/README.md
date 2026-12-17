@@ -15,7 +15,38 @@ dwóch operandów.
 
 ## 📖 Projekt: Geometria 3D
 
-System reprezentujący i manipulujący wektorami w 3D:
+### Czym jest wektor?
+
+Wektor to wielkość mająca długość i kierunek. Można go sobie wyobrazić
+jako strzałkę opisującą przesunięcie w przestrzeni. Trzy współrzędne
+`(X, Y, Z)` mówią, o ile przesuwamy się wzdłuż każdej z trzech osi.
+Wektor `(1, 2, 3)` przesuwa odpowiednio o 1, 2 i 3 jednostki; wektor
+zerowy `(0, 0, 0)` nie opisuje przesunięcia.
+
+Operacje z przykładu mają następującą interpretację:
+
+- **dodawanie** łączy przesunięcia: `(1, 2, 3) + (4, 5, 6) = (5, 7, 9)`;
+- **negacja** odwraca kierunek: `-(1, 2, 3) = (-1, -2, -3)`;
+- **skalowanie** mnoży każdą współrzędną przez liczbę, np. `2 * (1, 2, 3)`
+  daje `(2, 4, 6)`;
+- **długość** (`Magnitude`) to `√(X² + Y² + Z²)`, np. `(3, 4, 0)` ma
+  długość `5`;
+- **normalizacja** tworzy wektor długości `1` o tym samym kierunku, dzieląc
+  współrzędne przez długość; dla zera taki kierunek nie jest określony.
+
+W przykładzie występują też dwa różne rodzaje mnożenia wektorów:
+
+- **iloczyn skalarny** daje liczbę: `a.X * b.X + a.Y * b.Y + a.Z * b.Z`.
+  Pozwala m.in. badać kierunki; wynik zero oznacza prostopadłość, gdy oba
+  wektory są niezerowe;
+- **iloczyn wektorowy** daje nowy wektor prostopadły do obu wejściowych;
+  jego zwrot zależy od kolejności argumentów, więc `a × b = -(b × a)`.
+
+Przykładowo dla `a = (1, 0, 0)` i `b = (0, 1, 0)` iloczyn skalarny
+wynosi `0`, a wektorowy to `(0, 0, 1)`. Zapis `|` i `&` wybrano wyłącznie
+na potrzeby demonstracji; nie jest to standardowa notacja matematyczna w C#.
+
+Poniższy kod pokazuje, jak korzystać z takiego typu:
 
 ```csharp
 // Operatory binarne: + (dodanie), - (odejmowanie), * (iloczyn)
@@ -26,7 +57,7 @@ var scaled = v1 * 2.0;       // [2, 4, 6]
 
 // Operatory unarne: - (negacja), ! (czy zero?)
 var neg = -v1;               // [-1, -2, -3]
-if (!neg) { }                // False, wektor jest zerowy
+if (!neg) { }                // False: wektor nie jest zerowy
 
 // Operatory równości: ==, != (po współrzędnych)
 bool equal = v1 == v2;       // False
@@ -43,6 +74,12 @@ double[] arr = (double[])v;     // Jawna na array
 ## 🏗️ Komponenty Systemu
 
 ### Vector3D
+
+Klasa przechowuje współrzędne tylko do odczytu. Operacje arytmetyczne nie
+zmieniają operandów: zwykle tworzą nowy wektor, a `+v` zwraca ten sam
+niezmienny obiekt. `IEquatable<T>`,
+`Equals` i `GetHashCode` służą porównywaniu w kodzie i kolekcjach; w tym
+demonstracyjnym przykładzie ich implementacja ma ograniczenie opisane niżej.
 
 ```csharp
 public sealed class Vector3D : IEquatable<Vector3D>
@@ -72,7 +109,7 @@ public sealed class Vector3D : IEquatable<Vector3D>
         => v * scalar;
     public static Vector3D operator /(Vector3D v, double scalar)
     {
-        if (Math.Abs(scalar) <= Tolerance)
+        if (Math.Abs(scalar) < double.Epsilon)
             throw new ArgumentException("Cannot divide by zero");
         return new(v.X / scalar, v.Y / scalar, v.Z / scalar);
     }
@@ -112,6 +149,8 @@ public sealed class Vector3D : IEquatable<Vector3D>
         => new(t.x, t.y, t.z);
     public static explicit operator double[](Vector3D v)
         => new[] { v.X, v.Y, v.Z };
+    public static explicit operator List<double>(Vector3D v)
+        => new() { v.X, v.Y, v.Z };
 
     public double Magnitude => Math.Sqrt(X*X + Y*Y + Z*Z);
     public Vector3D Normalized
@@ -122,8 +161,15 @@ public sealed class Vector3D : IEquatable<Vector3D>
 Kod demonstracyjny używa niezmiennej klasy implementującej
 `IEquatable<Vector3D>`. Można użyć rekordu, ale rekord automatycznie generuje
 `==`/`!=`, więc ponowne zadeklarowanie tych operatorów powoduje konflikt.
-Klasa z własnymi operatorami pokazuje pełny kontrakt równości po
-współrzędnych oraz spójny `GetHashCode`.
+Klasa pokazuje elementy kontraktu równości po współrzędnych,
+ale **nie zapewnia poprawnego kontraktu równości**:
+`==` porównuje z tolerancją, natomiast `GetHashCode` używa dokładnych
+współrzędnych. Dwa wektory uznane za równe mogą więc mieć różne kody haszujące,
+co łamie wymagania `Dictionary` i `HashSet`. Nie używaj tej implementacji
+jako klucza ani jako wzorca produkcyjnego. Ponadto porównanie z tolerancją
+nie jest przechodnie: `a` może być blisko `b`, a `b` blisko `c`, choć `a`
+nie jest blisko `c`. Zamiast tego równość wartościową można oprzeć na
+dokładnych współrzędnych, a przybliżoną bliskość udostępnić osobną metodą.
 
 Porównania długości są inną relacją niż równość współrzędnych: dwa wektory
 mogą mieć tę samą długość, ale różne kierunki. Taki wybór trzeba opisać w API,

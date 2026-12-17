@@ -2,7 +2,7 @@
 
 ## 🎯 Cel
 
-Nauczysz się robić konwersje na bool dla logicznych warunków.
+Nauczysz się określać zachowanie własnego typu w warunkach logicznych.
 
 Ściślej: `operator true` i `operator false` nie są zwykłą konwersją
 `T -> bool`. Definiują, jak obiekt zachowuje się w kontekście warunkowym,
@@ -20,12 +20,17 @@ np. `result.IsSuccess` albo `result.HasValue`.
 
 ## 📖 Operatory true/false
 
+Zwykły warunek `if (warunek)` wymaga odpowiedzi „czy wykonać tę gałąź?”.
+Dla własnego typu można zdecydować, co oznacza jego prawdziwość, np. że
+wynik operacji reprezentuje sukces. Te operatory zwracają odpowiedź na
+takie pytanie, ale nie zamieniają przechowywanego obiektu na `bool`.
+
 ```csharp
-// Konwersja do true
+// Czy wartość jest uznawana za prawdziwą?
 public static bool operator true(T value)
     => /* logika zwracająca true/false */;
 
-// Konwersja do false
+// Czy wartość jest uznawana za fałszywą?
 public static bool operator false(T value)
     => /* logika zwracająca true/false */;
 ```
@@ -34,8 +39,14 @@ Oba operatory są wymagane jako para i muszą zwracać `bool`. `true(value)`
 oznacza, że wartość może zostać uznana za prawdziwą, a `false(value)` -
 że może zostać uznana za fałszywą. Wartość nie powinna jednocześnie spełniać
 obu znaczeń.
+Język dopuszcza też, aby oba operatory zwróciły `false`, co może oznaczać
+stan nieokreślony. Jeśli taki stan nie ma sensu w danej dziedzinie,
+najprościej zdefiniować te operatory jako swoje przeciwieństwa.
 
 ### Zastosowanie
+
+Poniżej `Success` to informacja o wyniku operacji. Pierwszy warunek pyta
+o nią za pomocą `operator true`; drugi korzysta bezpośrednio z właściwości.
 
 ```csharp
 var result = new Result { Success = true };
@@ -79,6 +90,11 @@ public static bool operator !(OptionalInt value)
 ---
 
 ## 📊 Implikacje dla && i ||
+
+**Krótkie spięcie** oznacza, że nie trzeba obliczać prawej strony, jeśli
+lewa wystarcza do ustalenia wyniku: dla `false && ...` drugi operand nie
+jest obliczany. Dla własnego typu C# potrzebuje dodatkowych operatorów,
+żeby rozstrzygnąć, kiedy przerwać i jak połączyć wartości.
 
 Jeśli zdefiniujesz `true`/`false`, możesz użyć:
 - `&&` - wymaga również `operator &` o odpowiednim typie;

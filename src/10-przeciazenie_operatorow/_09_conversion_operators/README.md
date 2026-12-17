@@ -13,7 +13,16 @@ może być wywołana przez kompilator niejawnie albo wymagać jawnego zapisu
 
 ## 📖 Konwersje
 
+Typ źródłowy opisuje wartość wejściową, a docelowy - wynik. Kierunek ma
+znaczenie: reguła `double -> Temperature` nie definiuje automatycznie reguły
+`Temperature -> double`. Konwersja może zmienić reprezentację lub jednostkę;
+nie należy zakładać, że zawsze da się ją bezstratnie odwrócić.
+
 ### Jawna Konwersja (Explicit)
+
+Jawna konwersja wymaga podania docelowego typu w nawiasie. Dzięki temu
+czytelnik widzi miejsce, w którym program świadomie podejmuje decyzję,
+np. o odrzuceniu części ułamkowej.
 
 ```csharp
 public static explicit operator TargetType(SourceType source)
@@ -35,6 +44,10 @@ pracę. Kod wywołujący musi zaznaczyć tę decyzję rzutowaniem.
 
 ### Niejawna Konwersja (Implicit)
 
+Niejawna konwersja pozwala użyć wartości źródłowej tam, gdzie oczekiwany jest
+typ docelowy, bez dodatkowego zapisu. Ponieważ może wystąpić niewidocznie
+w wielu miejscach, powinna być szczególnie przewidywalna.
+
 ```csharp
 public static implicit operator TargetType(SourceType source)
 {
@@ -48,7 +61,7 @@ Użycie:
 Temperature t = 25.0;  // Niejawna konwersja
 ```
 
-`implicit` może być użyta bez rzutowania w przypisaniu, argumentach metodach
+`implicit` może być użyta bez rzutowania w przypisaniu, argumentach metod
 i wyrażeniach. Powinna być zawsze bezpieczna, przewidywalna i bezstratna dla
 każdej wartości źródłowej. Jeśli konwersja może rzucać wyjątek albo zaskakiwać,
 użyj `explicit` lub nazwanej metody, np. `Percent.TryCreate`.
@@ -56,6 +69,12 @@ użyj `explicit` lub nazwanej metody, np. `Percent.TryCreate`.
 ---
 
 ## ⚠️ Wytyczne
+
+Procent w przykładzie reprezentuje skończoną wartość z zakresu 0–100. Próba utworzenia
+go z `150.0` pokazuje odrzucenie niepoprawnego argumentu, natomiast
+przekształcenie istniejącego procentu w `double` zwraca jego zapisaną wartość.
+Wyjątek przerywa wykonanie: dla `150.0` następna linia nie zostanie wykonana,
+jeśli błąd nie zostanie obsłużony.
 
 - **Implicit:** powinna być bezpieczna, przewidywalna i bezstratna
 - **Explicit:** może być niebezpieczna, tracić dane lub wymagać walidacji
@@ -69,7 +88,7 @@ public class Percent
     // Jawna - wartość spoza zakresu może zostać odrzucona
     public static explicit operator Percent(double d)
     {
-        if (d is < 0 or > 100)
+        if (!double.IsFinite(d) || d is < 0 or > 100)
             throw new ArgumentOutOfRangeException(nameof(d));
         return new Percent(d);
     }
@@ -80,12 +99,17 @@ public class Percent
 }
 
 Percent p = (Percent)150.0;  // Explicit
-double d = p;                 // Implicit
+double d = p;                 // Implicit, jeśli poprzednia linia się powiodła
 ```
 
 ---
 
 ## 📋 Praktyczne Przypadki
+
+Przykład przechowuje temperaturę w stopniach Celsjusza. Konwersja do `int`
+zaokrągla i może utracić ułamek, a konwersja do `double` oblicza wartość
+w Fahrenheitach. Sam docelowy typ `double` nie ujawnia jednostki - w API
+produkcyjnym nazwana metoda `ToFahrenheit()` może być bardziej czytelna.
 
 ```csharp
 // Konwersja Temperature

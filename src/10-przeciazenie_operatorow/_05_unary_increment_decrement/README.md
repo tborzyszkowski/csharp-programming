@@ -8,6 +8,20 @@ Przeciążanie `++` i `--` (pre i post)
 
 ## 📖 ++/-- Operatory
 
+**Inkrementacja** zwiększa wartość, zwykle o jeden; **dekrementacja** ją
+zmniejsza. Prefiks umieszcza operator przed zmienną (`++x`), a postfiks za
+nią (`x++`). Obie formy aktualizują zmienną, ale wartość całego wyrażenia
+jest inna:
+
+```csharp
+int x = 5;
+int before = x++; // before = 5, x = 6
+int after = ++x;  // x = 7, after = 7
+```
+
+W pierwszej instrukcji zapamiętywana jest wartość sprzed zmiany, w drugiej
+używany jest wynik po zmianie. Analogicznie działają `x--` i `--x`.
+
 W C# deklaruje się **jedną** metodę `operator ++` i jedną `operator --`.
 Nie ma osobnych metod dla prefixu (`++value`) i postfixu (`value++`).
 Kompilator używa tej samej deklaracji, a dla postfixu zachowuje poprzednią
@@ -69,6 +83,9 @@ var before = c++;
 var after = ++c;
 ```
 
-Dla typów wartościowych `before` zawiera wartość sprzed inkrementacji, a
-`after` wartość po niej. Dla klas trzeba dodatkowo sprawdzić, czy operator nie
-mutuje wspólnego obiektu.
+W tym przykładzie `Counter` jest klasą, a operator zmienia ten sam obiekt.
+W rezultacie `before`, `after` i `c` wskazują ten sam licznik, którego
+`Value` wynosi `7`. Postfiks zachował starą **referencję**, a nie kopię
+obiektu. Gdy operator zwraca nowy, niezmienny obiekt, poprzedni obiekt może
+reprezentować wartość sprzed inkrementacji. Dla typów wartościowych kopia
+struktury też może zawierać referencje do wspólnych, zmiennych obiektów.

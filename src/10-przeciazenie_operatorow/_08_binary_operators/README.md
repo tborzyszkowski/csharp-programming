@@ -13,6 +13,23 @@ operatora jest domenowe lub wieloznaczne, zwykła metoda może być lepsza.
 
 ## 📖 Operatory Binarne
 
+Operator binarny łączy dwa operandy: w `a + b` są nimi `a` i `b`. Ich typy
+nie muszą być jednakowe, podobnie jak typ wyniku: wektor pomnożony przez
+liczbę daje wektor, a porównanie dwóch liczb zwykle daje `bool`.
+
+Operacje bitowe pracują na cyfrach binarnych. Dla czterobitowych wartości:
+
+| Operacja | Reguła dla każdego bitu | Przykład |
+|---|---|---|
+| `&` (AND) | `1`, jeśli oba bity to `1` | `1100 & 1010 = 1000` |
+| `\|` (OR) | `1`, jeśli przynajmniej jeden bit to `1` | `1100 \| 1010 = 1110` |
+| `^` (XOR) | `1`, jeśli bity są różne | `1100 ^ 1010 = 0110` |
+
+Przesunięcie zmienia pozycje bitów: dla liczb całkowitych `3 << 1` zapisuje
+`0011` jako `0110`, czyli daje `6`. Przy przesunięciu w prawo dla typów
+wbudowanych `>>` zachowuje bit znaku, a `>>>` wprowadza z lewej zera.
+Przepełnienie, szerokość typu i znak wpływają na wynik.
+
 ```csharp
 // Arytmetyka
 public static T operator +(T a, T b) => ...;
@@ -30,14 +47,19 @@ public static T operator >>(T a, int b) => ...;
 public static T operator >>>(T a, int b) => ...; // C# 11+
 ```
 
-Dla operatorów przesunięcia drugi operand ma typ `int`. `<<` i `>>` zachowują
-semantykę przesunięcia, a `>>>` jest przesunięciem bez znaku. Operator
-`checked` może mieć osobną implementację, jeśli typ ma wykrywać przepełnienie
-w kontekście `checked`.
+W przykładzie drugi operand przesunięcia ma typ `int`; od C# 11 operator
+użytkownika może zadeklarować także inny typ drugiego operandu. Dla własnego
+typu implementacja określa działanie, więc warto zachować i opisać intuicję
+przesuwania bitów. Wybrane operatory, np. binarny `+`, mogą mieć osobny
+wariant `checked` do wykrywania przepełnienia.
 
 ---
 
 ## 📝 Praktyka
+
+Wektor `(X, Y)` może opisywać przesunięcie w dwóch kierunkach. Dodawanie
+łączy przesunięcia współrzędna po współrzędnej, a mnożenie przez **skalar**
+(zwykłą liczbę) zmienia długość wektora: `(1, 2) * 3 = (3, 6)`.
 
 ```csharp
 public record Vector(double X, double Y)
