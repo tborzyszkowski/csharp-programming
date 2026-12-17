@@ -90,3 +90,9 @@ maskach: wynik nie powinien gubić bitów bez wyraźnego powodu, a `&`/`|`
 powinny mieć zgodne znaczenie z nazwami flag. Jeśli ten sam typ ma być używany
 w `&&`/`||`, potrzebne są dodatkowo `true`/`false` - zobacz
 [temat 6](../_06_unary_true_false/README.md).
+
+## 🧭 Materiały i nawigacja
+
+- [Kod i projekt](./code/Program.csproj) (`dotnet run` w katalogu `code/`)
+- [Diagramy](./diagrams/diagrams.md) · [Ćwiczenia](./tasks/EXERCISES.md)
+- [Moduł 10](../README.md) · [Temat 7](../_07_relational_operators/README.md) · [Temat 9](../_09_conversion_operators/README.md)

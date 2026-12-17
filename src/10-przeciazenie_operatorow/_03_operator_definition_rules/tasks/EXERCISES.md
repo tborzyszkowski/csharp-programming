@@ -1,10 +1,20 @@
-# Ćwiczenia
+# Ćwiczenia - Zasady deklaracji
 
-## 🟢 BASIC
-Napisz prawidłową sygnaturę operatora + dla klasy Vector
+## 🟢 Podstawowy: sygnatura
 
-## 🟡 INTERMEDIATE
-Zaimplementuj Money z + i - z walidacją
+Napisz operator `+` dla typu `Vector` z całkowitymi `X` i `Y`. Dla
+`(1, 2) + (3, 4)` wynik powinien wynosić `(4, 6)`. Wskaż typ wyniku,
+symbol, operandy i modyfikatory deklaracji.
 
-## 🔴 ADVANCED
-Stwórz SafeInteger z obsługą overflow
+## 🟡 Średni: niezmienny Money
+
+Zdefiniuj `Money` z kwotą `decimal` i walutą. Dodaj `+` i `-`, zwracając
+nowe wartości. Odrzuć działania na różnych walutach; sprawdź, że `10 PLN +
+5 PLN` daje `15 PLN` oraz że oryginalne kwoty się nie zmieniły.
+
+## 🔴 Zaawansowany: przepełnienie
+
+Zdefiniuj `SafeInteger` z polem `int` i operatorami dodawania w wariantach
+zwykłym i `checked`. Dla `int.MaxValue + 1` porównaj wynik wyrażenia
+w kontekście `unchecked` z wyjątkiem w kontekście `checked`. Wyjaśnij,
+dlaczego implementacja operatora również musi jawnie kontrolować obliczenie.

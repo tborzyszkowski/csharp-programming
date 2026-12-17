@@ -133,3 +133,9 @@ public record Complex(double Real, double Imaginary)
 ## ➡️ Następny Krok
 
 **Temat 5: Operatory ++/--**
+
+## 🧭 Materiały i nawigacja
+
+- [Kod i projekt](./code/Program.csproj) (`dotnet run` w katalogu `code/`)
+- [Diagramy](./diagrams/diagrams.md) · [Ćwiczenia](./tasks/EXERCISES.md)
+- [Moduł 10](../README.md) · [Temat 3](../_03_operator_definition_rules/README.md) · [Temat 5](../_05_unary_increment_decrement/README.md)

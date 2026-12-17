@@ -32,20 +32,20 @@ składnią dla wywołania metody, ale wybór przeciążenia odbywa się na podst
 typów znanych w miejscu kompilacji. To różni się od `virtual`/`override`,
 gdzie runtime wybiera implementację według rzeczywistego typu obiektu.
 
-### Tematy modułu
+## 📖 Struktura materiałów
 
-| # | Temat | Zakres |
-|---|---|---|
-| 1 | [Operatory możliwe do przeciążenia](_01_overloadable_operators/README.md) | Katalog, ograniczenia i składnia |
-| 2 | [Operatory powiązane](_02_indirect_operators/README.md) | Pary operatorów, `true`/`false`, `&&`/`||` |
-| 3 | [Zasady deklaracji](_03_operator_definition_rules/README.md) | Sygnatura, semantyka i bezpieczeństwo API |
-| 4 | [Operatory jednoargumentowe](_04_unary_arithmetic/README.md) | `+`, `-`, `!`, `~` |
-| 5 | [`++` i `--`](_05_unary_increment_decrement/README.md) | Prefix, postfix i typy mutowalne |
-| 6 | [`true` i `false`](_06_unary_true_false/README.md) | Użycie typu w warunku |
-| 7 | [Operatory relacyjne](_07_relational_operators/README.md) | Równość i porządek |
-| 8 | [Operatory binarne](_08_binary_operators/README.md) | Arytmetyka i operacje bitowe |
-| 9 | [Operatory konwersji](_09_conversion_operators/README.md) | `implicit` i `explicit` |
-| 10 | [Przykład Vector3D](_10_real_world_example/README.md) | Połączenie wielu operatorów |
+| # | Temat | Co poznasz | Wykorzystuje |
+|---|---|---|---|
+| 1 | [Operatory możliwe do przeciążenia](_01_overloadable_operators/README.md) | Kategorie, ograniczenia i składnia | Klasy i metody |
+| 2 | [Operatory powiązane](_02_indirect_operators/README.md) | Pary operatorów i krótkie spięcie | Temat 1 |
+| 3 | [Zasady deklaracji](_03_operator_definition_rules/README.md) | Sygnatury i projektowanie API | Tematy 1–2 |
+| 4 | [Operatory jednoargumentowe](_04_unary_arithmetic/README.md) | `+`, `-`, `!`, `~` | Tematy 1–3 |
+| 5 | [`++` i `--`](_05_unary_increment_decrement/README.md) | Prefiks, postfiks i mutowalność | Tematy 3–4 |
+| 6 | [`true` i `false`](_06_unary_true_false/README.md) | Użycie własnego typu w warunku | Tematy 2 i 4 |
+| 7 | [Operatory relacyjne](_07_relational_operators/README.md) | Równość i porządek | Tematy 2–3, interfejsy porównania |
+| 8 | [Operatory binarne](_08_binary_operators/README.md) | Arytmetyka i operacje bitowe | Tematy 1–3 |
+| 9 | [Operatory konwersji](_09_conversion_operators/README.md) | `implicit` i `explicit` | Temat 3, typy i rzutowanie |
+| 10 | [Przykład Vector3D](_10_real_world_example/README.md) | Połączenie wielu operatorów | Tematy 4–9 |
 
 Operator nie jest metodą rozszerzającą ani indekserem. Indekser (`value[index]`)
 jest osobnym członkiem typu, a konwersje mają osobne reguły bezpieczeństwa.
@@ -82,31 +82,26 @@ Nauczysz się:
 
 ---
 
-## 📖 Jak Używać Tego Kursu
+## 🎯 Jak korzystać z materiałów
 
 ### Dla Studentów
 
+1. Przeczytaj README wybranego tematu.
+2. Przeanalizuj przykład w katalogu `code/` i uruchom go poleceniem
+   `dotnet run` z tego katalogu.
+3. Przejrzyj diagram w `diagrams/diagrams.md`.
+4. Wykonaj zadania z `tasks/EXERCISES.md`, zaczynając od poziomu podstawowego.
+
+Z katalogu głównego repozytorium możesz uruchomić pierwszy przykład:
+
 ```bash
-# Przejdź do tematu
-cd src/10-przeciazenie_operatorow/_01_overloadable_operators
-
-# Przeczytaj temat
-cat README.md
-
-# Uruchom przykłady
-dotnet run --project code/Program.csproj
-
-# Rozwiąż ćwiczenia
-# (zadania w tasks/EXERCISES.md)
+dotnet run --project src/10-przeciazenie_operatorow/_01_overloadable_operators/code/Program.csproj
 ```
 
 ### Dla Wykładowców
 
-1. Każdy temat ma pełne wyjaśnienia koncepcji
-2. Kod może być bezpośrednio pokazywany na wykładzie
-3. Diagramy ilustrują kluczowe pojęcia
-4. Ćwiczenia mają 3 poziomy trudności
-5. Pełny example w Temacie 10
+Każdy temat zawiera README, projekt demonstracyjny, diagram oraz ćwiczenia
+na trzech poziomach. Temat 10 łączy operatory w przykładzie wektora 3D.
 
 ---
 
@@ -132,14 +127,11 @@ Temat 10 (Pełny przykład)
 
 ---
 
-## 🌟 Nowoczesne Cechy C#
+## 🌟 Cechy języka
 
-Kurs wykorzystuje:
-- **C# 9:** Records, init-only properties
-- **C# 8:** Nullable reference types
-- **C# 11:** Required members, raw string literals
-- **C# 12:** Collection expressions
-- **Latest:** Best practices i patterns
+Przykłady używają m.in. rekordów, typów dopuszczających `null` i operatorów
+konwersji. Szczególne reguły `checked` i przesunięcia `>>>` omówiono przy
+odpowiednich tematach.
 
 ---
 
@@ -249,17 +241,6 @@ if (!z1) Console.WriteLine("Zero!");
 
 ---
 
-## ✅ Kontrola Jakości
-
-- [x] Wszystkie 10 tematów zawiera kompletne materiały
-- [x] Kod kompiluje się z .NET 9.0+
-- [x] Diagramy są w formacie Mermaid
-- [x] Ćwiczenia na 3 poziomach (🟢 Basic, 🟡 Intermediate, 🔴 Advanced)
-- [x] Referencje do Microsoft Docs
-- [x] Nowoczesne C# best practices
-
----
-
 ## 🎓 Licencja i Autorstwo
 
 Materiały edukacyjne  
@@ -296,4 +277,4 @@ Po ukończeniu tego kursu, możesz przejść do:
 
 ---
 
-**Zaloguj się w Github Copilot i przejdź do Tematu 1! 🚀**
+**Następnie:** przejdź do [modułu 11: Async](../11-async/README.md).

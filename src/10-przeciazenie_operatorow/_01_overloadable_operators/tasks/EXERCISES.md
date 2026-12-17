@@ -1,19 +1,21 @@
-# Ćwiczenia - Operatory Przeciażalne
+# Ćwiczenia - Operatory możliwe do przeciążenia
 
-## 🟢 BASIC
+## 🟢 Podstawowy: rozpoznawanie operatorów
 
-### Ćw 1.1: Kategorie
-Wymień 5 operatorów, które można przeciażyć i 2, które się nie da.
+Podziel `-x`, `x + y`, `x == y`, `x += y` i `x[index]` według liczby
+operandów i rodzaju działania. Które można zadeklarować bezpośrednio jako
+`operator`, a które działają inaczej? Wyjaśnij różnicę między `-x` i `x - y`.
 
-### Ćw 1.2: Powiązane Operatory
-Która para operatorów zawsze musi być przeciażana razem?
+## 🟡 Średni: własny typ wartości
 
-## 🟡 INTERMEDIATE
+Zdefiniuj niezmienny typ `Distance` przechowujący liczbę metrów oraz
+operatory `+` i `-`. Sprawdź, że dla `12 m` i `5 m` wynikami są `17 m`
+i `7 m`, a operandy pozostają niezmienione. Wyjaśnij, dlaczego samo `+`
+nie definiuje `-`.
 
-### Ćw 1.3: Tabela Porównawcza
-Stwórz tabelę porównującą różne kategorie operatorów
+## 🔴 Zaawansowany: dobór operatora
 
-## 🔴 ADVANCED
-
-### Ćw 1.4: Przepisy Przeciażania
-Jakie są główne zasady i ograniczenia przeciażania operatorów?
+Rozważ typ zamówienia z pozycjami i statusem. Zaproponuj dwie operacje,
+które lepiej wyrazić nazwanymi metodami niż operatorami, i uzasadnij wybór.
+Porównaj to z dodawaniem odległości; wskaż, jak nieoczekiwane efekty uboczne
+wpływają na czytelność.

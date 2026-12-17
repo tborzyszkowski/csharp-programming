@@ -4,7 +4,7 @@
 graph TB
     V3D["Vector3D<br/>(x, y, z)"]
     
-    V3D --> UNARY["Unary<br/>+, -, !, ~"]
+    V3D --> UNARY["Unary<br/>+, -, !"]
     V3D --> BIN["Binary<br/>+, -, *, /"]
     V3D --> SPEC["Special<br/>| dot<br/>& cross"]
     V3D --> REL["Relational<br/>==, !=, <, >"]
@@ -26,6 +26,9 @@ graph TB
     style CONV fill:#00bcd4,color:#fff
     style USE fill:#ffc107,color:#000
 ```
+
+Operator `!` sprawdza długość względem tolerancji, natomiast `==` porównuje
+współrzędne dokładnie. Przykład nie definiuje operatora `~`.
 
 ```mermaid
 sequenceDiagram

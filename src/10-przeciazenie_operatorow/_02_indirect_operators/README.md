@@ -236,3 +236,9 @@ public static bool operator <(Money a, Money b) => ...
 ## ➡️ Następny Krok
 
 **Temat 3: Zasady i Best Practices** - Jak prawidłowo implementować operatory?
+
+## 🧭 Materiały i nawigacja
+
+- [Kod i projekt](./code/Program.csproj) (`dotnet run` w katalogu `code/`)
+- [Diagramy](./diagrams/diagrams.md) · [Ćwiczenia](./tasks/EXERCISES.md)
+- [Moduł 10](../README.md) · [Temat 1](../_01_overloadable_operators/README.md) · [Temat 3](../_03_operator_definition_rules/README.md)

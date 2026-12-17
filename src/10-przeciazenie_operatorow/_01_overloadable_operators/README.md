@@ -236,3 +236,9 @@ cały wygenerowany kontrakt.
 ## ➡️ Następny Krok
 
 **Temat 2: Operatory Przeciażane Pośrednio** - Jakie operatory są ze sobą powiązane?
+
+## 🧭 Materiały i nawigacja
+
+- [Kod i projekt](./code/Program.csproj) (`dotnet run` w katalogu `code/`)
+- [Diagramy](./diagrams/diagrams.md) · [Ćwiczenia](./tasks/EXERCISES.md)
+- [Moduł 10](../README.md) · [Temat 2](../_02_indirect_operators/README.md)

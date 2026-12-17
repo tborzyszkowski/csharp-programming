@@ -75,9 +75,7 @@ public sealed class Vector3D : IEquatable<Vector3D>
     public static bool operator ==(Vector3D? a, Vector3D? b)
         => ReferenceEquals(a, b) ||
            a is not null && b is not null &&
-           Math.Abs(a.X - b.X) <= Tolerance &&
-           Math.Abs(a.Y - b.Y) <= Tolerance &&
-           Math.Abs(a.Z - b.Z) <= Tolerance;
+           a.X.Equals(b.X) && a.Y.Equals(b.Y) && a.Z.Equals(b.Z);
     
     /// Inequality
     public static bool operator !=(Vector3D? a, Vector3D? b)

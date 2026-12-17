@@ -105,3 +105,9 @@ Jeśli zdefiniujesz `true`/`false`, możesz użyć:
 Dla `a || b` analogicznie używane są `operator true(a)` i `a | b`. To
 mechanizm dla typów logicznych, a nie ogólna metoda definiowania krótkiego
 spięcia.
+
+## 🧭 Materiały i nawigacja
+
+- [Kod i projekt](./code/Program.csproj) (`dotnet run` w katalogu `code/`)
+- [Diagramy](./diagrams/diagrams.md) · [Ćwiczenia](./tasks/EXERCISES.md)
+- [Moduł 10](../README.md) · [Temat 5](../_05_unary_increment_decrement/README.md) · [Temat 7](../_07_relational_operators/README.md)

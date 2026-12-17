@@ -2,7 +2,7 @@
 
 ```mermaid
 graph LR
-    PLUS["+<br/>Kopia"]
+    PLUS["+<br/>Zwykle ta sama wartość"]
     MINUS["-<br/>Negacja"]
     NOT["!<br/>NOT logiczne"]
     BITNOT["~<br/>NOT bitowe"]

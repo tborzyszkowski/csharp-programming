@@ -89,3 +89,9 @@ W rezultacie `before`, `after` i `c` wskazują ten sam licznik, którego
 obiektu. Gdy operator zwraca nowy, niezmienny obiekt, poprzedni obiekt może
 reprezentować wartość sprzed inkrementacji. Dla typów wartościowych kopia
 struktury też może zawierać referencje do wspólnych, zmiennych obiektów.
+
+## 🧭 Materiały i nawigacja
+
+- [Kod i projekt](./code/Program.csproj) (`dotnet run` w katalogu `code/`)
+- [Diagramy](./diagrams/diagrams.md) · [Ćwiczenia](./tasks/EXERCISES.md)
+- [Moduł 10](../README.md) · [Temat 4](../_04_unary_arithmetic/README.md) · [Temat 6](../_06_unary_true_false/README.md)

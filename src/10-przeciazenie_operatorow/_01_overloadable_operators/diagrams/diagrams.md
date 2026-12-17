@@ -8,7 +8,7 @@ graph TB
     OP --> BIN["Binarne<br/>+, -, *, /<br/>&, |, ^<br/><<, >>"]
     OP --> REL["Relacyjne<br/>==, !=<br/><, >, <=, >="]
     OP --> KON["Konwersje<br/>explicit<br/>implicit"]
-    OP --> IND["Indeksowanie<br/>[]<br/>this[]"]
+    IND["Indekser this[]<br/>osobny mechanizm"]
     
     style OP fill:#2196f3,color:#fff
     style JEDN fill:#4caf50,color:#fff
@@ -18,9 +18,5 @@ graph TB
     style IND fill:#00bcd4,color:#fff
 ```
 
-```mermaid
-table
-    title Operatory Nierze ciażalne
-    x-axis NIE, NIE, NIE, NIE, NIE, NIE
-    line [=, +=, -=, *=, /=, .]
-```
+W C# 13 `+=` korzysta z przeciążonego `+` i przypisania; nie jest osobną
+deklaracją operatora. Indekser nie jest operatorem definiowanym przez `operator`.

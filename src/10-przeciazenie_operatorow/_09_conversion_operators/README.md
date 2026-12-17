@@ -145,3 +145,9 @@ czytelniej komunikuje wynik niż wyjątek z operatora.
 ## 📖 Referencje
 
 - [User-defined conversion operators](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/user-defined-conversion-operators)
+
+## 🧭 Materiały i nawigacja
+
+- [Kod i projekt](./code/Program.csproj) (`dotnet run` w katalogu `code/`)
+- [Diagramy](./diagrams/diagrams.md) · [Ćwiczenia](./tasks/EXERCISES.md)
+- [Moduł 10](../README.md) · [Temat 8](../_08_binary_operators/README.md) · [Temat 10](../_10_real_world_example/README.md)

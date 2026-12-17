@@ -24,7 +24,7 @@ public class Example1_BasicTrueFalse
             Console.WriteLine("  Success!");
         
         if (!failure)
-            Console.WriteLine("  Not a failure!");
+            Console.WriteLine("  Failure!");
     }
 }
 
@@ -86,7 +86,7 @@ class Program
         Console.OutputEncoding = System.Text.Encoding.UTF8;
         Console.WriteLine("╔════════════════════════════════════════════════════════════╗");
         Console.WriteLine("║   UNARY OPERATORS: TRUE AND FALSE                         ║");
-        Console.WriteLine("║   Boolean Conversion Operators                            ║");
+        Console.WriteLine("║   Operators in Conditional Contexts                       ║");
         Console.WriteLine("╚════════════════════════════════════════════════════════════╝");
 
         Example1_BasicTrueFalse.Run();

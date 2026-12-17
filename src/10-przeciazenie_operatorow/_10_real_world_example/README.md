@@ -77,9 +77,8 @@ double[] arr = (double[])v;     // Jawna na array
 
 Klasa przechowuje współrzędne tylko do odczytu. Operacje arytmetyczne nie
 zmieniają operandów: zwykle tworzą nowy wektor, a `+v` zwraca ten sam
-niezmienny obiekt. `IEquatable<T>`,
-`Equals` i `GetHashCode` służą porównywaniu w kodzie i kolekcjach; w tym
-demonstracyjnym przykładzie ich implementacja ma ograniczenie opisane niżej.
+niezmienny obiekt. `IEquatable<T>`, `Equals` i `GetHashCode` tworzą spójny
+kontrakt równości, używany również przez kolekcje.
 
 ```csharp
 public sealed class Vector3D : IEquatable<Vector3D>
@@ -126,9 +125,7 @@ public sealed class Vector3D : IEquatable<Vector3D>
     public static bool operator ==(Vector3D? a, Vector3D? b)
         => ReferenceEquals(a, b) ||
            a is not null && b is not null &&
-           Math.Abs(a.X - b.X) <= Tolerance &&
-           Math.Abs(a.Y - b.Y) <= Tolerance &&
-           Math.Abs(a.Z - b.Z) <= Tolerance;
+           a.X.Equals(b.X) && a.Y.Equals(b.Y) && a.Z.Equals(b.Z);
     public static bool operator !=(Vector3D? a, Vector3D? b) => !(a == b);
     public static bool operator <(Vector3D a, Vector3D b)
         => a.Magnitude < b.Magnitude;
@@ -161,15 +158,11 @@ public sealed class Vector3D : IEquatable<Vector3D>
 Kod demonstracyjny używa niezmiennej klasy implementującej
 `IEquatable<Vector3D>`. Można użyć rekordu, ale rekord automatycznie generuje
 `==`/`!=`, więc ponowne zadeklarowanie tych operatorów powoduje konflikt.
-Klasa pokazuje elementy kontraktu równości po współrzędnych,
-ale **nie zapewnia poprawnego kontraktu równości**:
-`==` porównuje z tolerancją, natomiast `GetHashCode` używa dokładnych
-współrzędnych. Dwa wektory uznane za równe mogą więc mieć różne kody haszujące,
-co łamie wymagania `Dictionary` i `HashSet`. Nie używaj tej implementacji
-jako klucza ani jako wzorca produkcyjnego. Ponadto porównanie z tolerancją
-nie jest przechodnie: `a` może być blisko `b`, a `b` blisko `c`, choć `a`
-nie jest blisko `c`. Zamiast tego równość wartościową można oprzeć na
-dokładnych współrzędnych, a przybliżoną bliskość udostępnić osobną metodą.
+Równość porównuje dokładne współrzędne metodą `double.Equals`, a kod haszujący
+powstaje z tych samych współrzędnych. Takie podejście zachowuje kontrakt
+`Dictionary` i `HashSet`, również dla `NaN`. Porównanie „bliskości” z tolerancją
+warto udostępnić osobną metodą: nie jest ono przechodnie, ponieważ `a` może
+być blisko `b`, a `b` blisko `c`, mimo że `a` nie jest blisko `c`.
 
 Porównania długości są inną relacją niż równość współrzędnych: dwa wektory
 mogą mieć tę samą długość, ale różne kierunki. Taki wybór trzeba opisać w API,
@@ -179,8 +172,8 @@ który wykorzystuje sortowanie.
 ### Tolerancja dla `double`
 
 Wartości zmiennoprzecinkowe nie zawsze dają się reprezentować dokładnie.
-Przykład używa stałej tolerancji `1e-12` przy równości i teście wektora
-zerowego. W prawdziwej bibliotece tolerancja powinna być dobrana do skali
+Przykład używa stałej tolerancji `1e-12` przy teście wektora zerowego
+i normalizacji, ale nie przy równości. W prawdziwej bibliotece tolerancja powinna być dobrana do skali
 problemu; dla bardzo małych i bardzo dużych wartości często potrzebna jest
 tolerancja względna, a nie jedna stała absolutna.
 
@@ -194,7 +187,7 @@ tolerancja względna, a nie jedna stała absolutna.
 | `v / scalar` | skalowanie odwrotne; zero jest błędem | `Vector3D` |
 | `a \| b` | iloczyn skalarny | `double` |
 | `a & b` | iloczyn wektorowy | `Vector3D` |
-| `a == b`, `a != b` | równość współrzędnych z tolerancją | `bool` |
+| `a == b`, `a != b` | dokładna równość współrzędnych | `bool` |
 | `a < b`, `a > b`, `<=`, `>=` | porównanie długości | `bool` |
 | `(x, y, z) -> Vector3D` | bezpieczna konwersja krotki | `implicit` |
 | `Vector3D -> double[]/List<double>` | zmiana reprezentacji | `explicit` |
@@ -231,3 +224,9 @@ tolerancji.
 ## ➡️ Koniec Kursu!
 
 Ukończyłeś pełny kurs na temat przeciażania operatorów w C#! 🎉
+
+## 🧭 Materiały i nawigacja
+
+- [Kod i projekt](./code/Program.csproj) (`dotnet run` w katalogu `code/`)
+- [Diagramy](./diagrams/diagrams.md) · [Ćwiczenia](./tasks/EXERCISES.md)
+- [Moduł 10](../README.md) · [Temat 9](../_09_conversion_operators/README.md) · [Moduł 11](../../11-async/README.md)

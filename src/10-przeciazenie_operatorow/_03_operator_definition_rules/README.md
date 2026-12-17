@@ -234,3 +234,9 @@ wartościową i nie należy deklarować tych operatorów ponownie.
 ## ➡️ Następny Krok
 
 **Temat 4: Operatory Jednoargumentowe** - Praktyka z +, -, !, ~
+
+## 🧭 Materiały i nawigacja
+
+- [Kod i projekt](./code/Program.csproj) (`dotnet run` w katalogu `code/`)
+- [Diagramy](./diagrams/diagrams.md) · [Ćwiczenia](./tasks/EXERCISES.md)
+- [Moduł 10](../README.md) · [Temat 2](../_02_indirect_operators/README.md) · [Temat 4](../_04_unary_arithmetic/README.md)

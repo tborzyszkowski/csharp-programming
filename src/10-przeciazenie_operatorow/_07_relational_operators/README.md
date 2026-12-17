@@ -82,3 +82,9 @@ zamiast zmieniać znaczenie `<` zależnie od kontekstu.
 **Przeciążaj porównania w kompletnych zestawach:**
 - `==` i `!=`
 - `<` i `>` oraz `<=` i `>=`
+
+## 🧭 Materiały i nawigacja
+
+- [Kod i projekt](./code/Program.csproj) (`dotnet run` w katalogu `code/`)
+- [Diagramy](./diagrams/diagrams.md) · [Ćwiczenia](./tasks/EXERCISES.md)
+- [Moduł 10](../README.md) · [Temat 6](../_06_unary_true_false/README.md) · [Temat 8](../_08_binary_operators/README.md)
