@@ -147,7 +147,7 @@ delegaty, ale mogą różnić się czytelnością i tym, czy tworzą domknięcie
 
 ---
 
-## 📞 Odwoływanie Delegacji
+## 📞 Wywoływanie Delegacji
 
 ### Metoda 1: Bezpośrednie Wywołanie
 
@@ -395,6 +395,7 @@ Func<int, string> format = value => $"Value: {value}";
 parametr typu. `Predicate<T>` jest wyspecjalizowaną delegatą zwracającą
 `bool`; `Func<T, bool>` może opisać podobną funkcję, ale konkretne API może
 wymagać jednego z tych typów.
+
 ---
 
 ## 📊 Podsumowanie: Delegacje Step-by-Step
