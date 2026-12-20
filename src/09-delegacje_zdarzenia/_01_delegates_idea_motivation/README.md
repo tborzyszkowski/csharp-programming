@@ -233,7 +233,7 @@ processor.Process(numbers, DataProcessor.PrintSum);    // Suma
     ┌───────────┐
     │ delegate  │
     │  void     │
-    │ Operation │  ← Deklaracja typuuję
+    │ Operation │  ← Deklaracja typuję
     │ (int, int)│
     └───────────┘
         ↓
